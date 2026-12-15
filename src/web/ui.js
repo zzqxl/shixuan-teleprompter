@@ -99,39 +99,122 @@ function settings(){
  $('okPrefs').onclick=closeModal
 }
 async function micSettings(){
- modal('选择麦克风','mic','<label class="field"><span>录音输入设备</span><select id="micSelect"></select></label>'+
- '<div class="row"><button id="testMic" class="solid">测试麦克风</button><button class="small" id="refresh">'+ico('RefreshCcw')+'刷新设备</button><span class="flex"></span><span class="num" id="dbLevel">未开启</span></div>'+
+ modal('选择麦克风','mic','<div class="field"><div class="fieldHead"><label for="micSelect">录音输入设备</label><small id="inputCount" role="status">正在查找设备…</small></div><select id="micSelect" aria-describedby="micTip" disabled><option>正在查找设备…</option></select></div>'+
+ '<div class="row"><button id="testMic" class="solid" disabled>测试麦克风</button><button class="small" id="refresh">'+ico('RefreshCcw')+'刷新设备</button><span class="flex"></span><span class="num" id="dbLevel">未开启</span></div>'+
  '<div class="db"><div><div class="meter"></div><div class="scale"><span>−60</span><span>−40</span><span>−24</span><span>−12</span><span>0</span></div></div>'+ico('Mic')+'</div>'+
  '<label class="check"><input id="autoGain" type="checkbox" '+(prefs.autoGain?'checked':'')+'>启用设备自动增益</label>'+
- '<p class="tip" id="micTip">首次使用时点「测试麦克风」，允许后会显示设备名称。测试只看电平，不保存、不外放。默认请求关闭回声消除、降噪与自动增益。</p>'+
+ '<p class="tip" id="micTip" role="status">正在读取输入设备，不会开启麦克风。</p><button id="listMics" class="outline" hidden>获取设备名称</button>'+
  '<div class="dialogFoot"><small>48 kHz · 16 位 · 单声道 WAV</small><span class="flex"></span><button class="solid" id="micOK">完成</button></div>')
- const select=$('micSelect')
- function fill(){
-  if(!select.isConnected)return
-  select.replaceChildren(new Option('系统默认麦克风',''))
-  for(const [i,d] of devices.entries()){
-    if(!d.deviceId||d.deviceId==='default')continue
-    select.add(new Option(d.label||'输入设备 '+(i+1),d.deviceId))
-  }
-  if(prefs.mic&&!devices.some(d=>d.deviceId===prefs.mic))select.add(new Option(prefs.micLabel+'（需重新连接或授权）',prefs.mic))
-  select.value=prefs.mic
+ const select=$('micSelect'),test=$('testMic'),tip=$('micTip'),unlock=$('listMics'),refreshButton=$('refresh')
+ let alive=true,scan=0,stamp='',fault='',refreshTimer=0,loadingNames=false
+ const visible=()=>alive&&select.isConnected&&$('modal').open
+ const missing=()=>!!prefs.mic&&!devices.some(d=>d.deviceId===prefs.mic)
+ function status(){
+  if(!visible())return
+  const locked=inputState.hidden&&!inputState.native?.length
+  const duplicate=!!inputState.native?.some(d=>!uniqueInput(inputState.native,d.label))
+  const unavailable=missing()&&!!inputState.native&&winInput(prefs.mic)
+  const connecting=testInput&&!testInput.release
+  const active=testInput?.release
+  const usable=devices.filter(d=>!d.alias).length
+  $('inputCount').textContent=usable?'可选设备 '+usable+' 个':locked?'等待授权':'未检测到设备'
+  unlock.hidden=!!(active||connecting)||!(locked||duplicate&&inputState.hidden||fault&&inputState.hidden||missing()&&inputState.hidden)
+  unlock.disabled=loadingNames
+  unlock.textContent=loadingNames?'正在请求权限…':'获取设备名称'
+  test.disabled=!!(unavailable||connecting||loadingNames)
+  test.textContent=active?'停止测试':connecting?'正在连接…':'测试麦克风'
+  refreshButton.disabled=!!(connecting||loadingNames)
+  select.disabled=!!(connecting||loadingNames||!devices.length&&!prefs.mic)
+  $('autoGain').disabled=!!(connecting||loadingNames)
+  tip.classList.toggle('micError',!!(fault||unavailable||inputState.error))
+  if(fault)tip.textContent=fault
+  else if(loadingNames)tip.textContent='请在权限提示中选择允许。获取名称后会立即释放麦克风。'
+  else if(active)tip.textContent='正在测试「'+testInput.label+'」。只显示电平，不保存、不外放。'
+  else if(connecting)tip.textContent='正在连接所选麦克风，请留意权限提示。'
+  else if(unavailable)tip.textContent='上次选择的麦克风已断开。请接回设备或改选其他输入。'
+  else if(inputState.error)tip.textContent=inputState.error
+  else if(locked)tip.textContent='设备名称尚未开放。点「获取设备名称」并允许访问，再选择麦克风。不会保存声音。'
+  else if(duplicate&&inputState.hidden)tip.textContent='检测到同名麦克风。点「获取设备名称」后，可分别选择并测试。'
+  else if(prefs.mic==='communications')tip.textContent='跟随 Windows 默认通信设备。固定使用某支麦克风时，请选择列表中对应的设备名称。'
+  else if(inputState.hidden&&winInput(prefs.mic))tip.textContent='首次授权时会短暂连接默认输入以识别名称。只测试所选麦克风，不保存声音。'
+  else tip.textContent='选好后点「测试麦克风」，说话时电平条应该跳动。测试不保存声音，点「完成」即停止。'
  }
- async function refresh(){try{await deviceList()}catch(e){}fill()}
- fill();await refresh()
- if(!select.isConnected)return
- select.onchange=()=>{stopTest();prefs.mic=select.value;prefs.micLabel=select.value?select.selectedOptions[0].text:'系统默认';setPrefs();persist()}
- $('autoGain').onchange=()=>{stopTest();prefs.autoGain=$('autoGain').checked;persist()}
- $('testMic').onclick=guard(async()=>{
-  if(testInput){stopTest();return}
-  let marker={};testInput=marker;$('testMic').disabled=true
-  try{
-   let dev=await openMic(meter,()=>{stopTest();notify('麦克风已断开')})
-   if(testInput!==marker||!select.isConnected){dev.release();return}
-   testInput=dev;fill();await dev.gate(true)
-   if(!select.isConnected)return
-   $('testMic').disabled=false;$('testMic').textContent='停止测试'
-   $('micTip').textContent='正在测试「'+dev.label+'」。选择其他输入设备后可再次测试。测试时声音不会写入文件。'
-  }catch(e){stopTest();await refresh();throw e}
+ function fill(){
+  if(!visible())return
+  const current=JSON.stringify([devices.map(x=>[x.deviceId,x.label]),prefs.mic,inputState.primary])
+  if(stamp!==current){
+    stamp=current
+    const primary=inputState.primary?'系统默认 · '+inputState.primary:'系统默认麦克风'
+    select.replaceChildren(new Option(primary,''))
+    const counts=new Map()
+    for(const d of devices){
+      let label=d.label
+      if(devices.filter(o=>o.label===label).length>1){
+        const n=1+(counts.get(label)||0);counts.set(label,n);label+=' · '+n
+      }
+      select.add(new Option(label,d.deviceId))
+    }
+    if(missing())select.add(new Option((prefs.micLabel||'已选设备')+(inputState.hidden&&!winInput(prefs.mic)?'（待授权）':'（已断开）'),prefs.mic))
+    select.value=prefs.mic
+    select.title=select.selectedOptions[0]?.text||''
+  }
+  status()
+ }
+ async function refresh(explicit=false){
+   const ticket=++scan
+   if(explicit)fault=''
+   try{await deviceList()}catch(e){if(ticket===scan)fault=audioMessage(e)}
+   if(ticket===scan&&visible())fill()
+ }
+ const retry=()=>{
+   if(!visible())return
+   clearTimeout(refreshTimer);refreshTimer=setTimeout(()=>refresh(),180)
+ }
+ onInputsChanged=retry
+ const polling=isNative?setInterval(()=>{if(visible()&&!document.hidden&&!loadingNames&&!testInput)refresh()},2600):null
+ releaseDialog=()=>{alive=false;clearTimeout(refreshTimer);clearInterval(polling);if(onInputsChanged===retry)onInputsChanged=null}
+ function stop(){stopTest();fault='';status()}
+ async function begin(){
+   if(!visible())return
+   const marker={}
+   testInput=marker;fault='';status()
+   let dev
+   try{
+     dev=await openMic(meter,()=>{
+       if(!visible()||testInput!==dev&&testInput!==marker)return
+       stop();fault='麦克风已断开，请重新选择。';status();retry()
+     },()=>visible()&&testInput===marker)
+     if(!visible()||testInput!==marker){dev.release();return}
+     testInput=dev
+     await dev.gate(true)
+     if(visible()&&testInput===dev)fill()
+   }catch(e){
+     if(!visible()||testInput!==marker&&testInput!==dev)return
+     stopTest();fault=audioMessage(e);status();await refresh()
+   }
+ }
+ select.onchange=guard(async()=>{
+   const resume=!!testInput?.release
+   stopTest();fault=''
+   prefs.mic=select.value
+   prefs.micLabel=devices.find(d=>d.deviceId===select.value)?.label||'系统默认'
+   setPrefs();persist();fill()
+   if(resume)await begin()
  })
- $('refresh').onclick=guard(refresh);$('micOK').onclick=closeModal
+ $('autoGain').onchange=guard(async()=>{
+   const resume=!!testInput?.release
+   stopTest();fault='';prefs.autoGain=$('autoGain').checked;persist();status()
+   if(resume)await begin()
+ })
+ test.onclick=guard(async()=>{if(testInput)stop();else await begin()})
+ unlock.onclick=guard(async()=>{
+  if(loadingNames||testInput)return
+  fault='';loadingNames=true;status()
+  try{await unlockInputs();if(!devices.some(d=>!d.alias))fault='没有找到可用的输入设备，请检查连接及系统麦克风权限。'}
+  catch(e){fault=audioMessage(e)}
+  finally{loadingNames=false;if(visible())fill()}
+ })
+ refreshButton.onclick=guard(()=>refresh(true))
+ $('micOK').onclick=()=>{closeModal();flush()}
+ await refresh()
 }

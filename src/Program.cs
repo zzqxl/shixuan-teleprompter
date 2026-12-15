@@ -108,7 +108,7 @@ internal sealed class Shell:Form {
                     e.State=CoreWebView2PermissionState.Deny;return;
                 }
                 if(!micAllowed){
-                    var yes=MessageBox.Show(this,"允许念稿器在本次打开期间使用麦克风吗？\n\n语音跟随在本机识别。仅点录音后保存声音，按停止即可释放麦克风。","麦克风权限",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
+                    var yes=MessageBox.Show(this,"允许念稿器在本次打开期间使用麦克风吗？\n\n设备识别、测试和试念只在本机进行，不保存声音。仅开始录音后保存。","麦克风权限",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
                     micAllowed=yes==DialogResult.Yes;
                 }
                 e.State=micAllowed?CoreWebView2PermissionState.Allow:CoreWebView2PermissionState.Deny;
@@ -186,6 +186,7 @@ internal sealed class Shell:Form {
             if(string.IsNullOrWhiteSpace(op))return;
             var a=el.GetProperty("arg");
             switch(op){
+                case "microphones": Reply(CaptureDevices.List()); break;
                 case "info":
                     Reply(new{root=store.Root,state=store.Load(),hasModel=File.Exists(Path.Combine(model,"tokens.txt")),modelReady=asr!=null});break;
                 case "save":store.Save(a);Reply();break;

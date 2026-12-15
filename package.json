@@ -1,6 +1,6 @@
 {
   "name": "shixuan-teleprompter",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "是暄念稿器 · 中文离线语音跟随、逐句补录与配音导出",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,
@@ -10,6 +10,7 @@
   "scripts": {
     "build": "node src/build.cjs",
     "test": "node --test tests/*.test.cjs",
+    "test:mic": "node tests/microphones.cjs",
     "screenshots": "node tests/previews.cjs"
   },
   "devDependencies": {

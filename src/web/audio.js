@@ -1,12 +1,131 @@
 const SR=48000,S=n=>Math.round(n*SR)
 const capJS="class VoiceInput extends AudioWorkletProcessor{constructor(){super();this.buf=new Int16Array(2400);this.n=0;this.on=false;this.port.onmessage=({data:d})=>{if(!d.gate)this.send();this.on=!!d.gate;this.port.postMessage({ack:d.id})}}send(){if(!this.n)return;let b=this.buf.slice(0,this.n);this.port.postMessage({pcm:b},[b.buffer]);this.n=0}process(x){let v=x[0]?.[0];if(v&&this.on)for(let q of v){this.buf[this.n++]=Math.max(-32768,Math.min(32767,Math.round(q*32768)));if(this.n===this.buf.length)this.send()}return true}}registerProcessor('xuan-input',VoiceInput)"
 let devices=[],testInput=null,epochCounter=0,previewUrl='',meterLevel=0
+let inputState={native:null,web:[],hidden:true,primary:'',error:''},inputScan=0,onInputsChanged=null
+const winInput=id=>!!id&&id.startsWith('win:')
+const audioKey=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/\s*\([0-9a-f]{4}:[0-9a-f]{4}\)\s*$/i,'').replace(/\s+/g,'').trim()
+const endpointName=s=>audioKey(s).replace(/^(?:麦克风|话筒|microphone|linein|线路输入|阵列麦克风|麦克风阵列|microphonearray)\((.*)\)$/i,'$1')
+function uniqueInput(items,label){
+ for(const norm of [audioKey,endpointName]){
+  const key=norm(label)
+  if(!key)continue
+  const matches=items.filter(x=>norm(x.label)===key)
+  if(matches.length===1)return matches[0]
+  if(matches.length>1)return null
+ }
+ return null
+}
+async function browserInputs(){
+ if(!navigator.mediaDevices?.enumerateDevices)throw Error('当前环境无法读取麦克风列表')
+ return (await navigator.mediaDevices.enumerateDevices()).filter(x=>x.kind==='audioinput')
+}
+function usableInputs(items){
+ const seen=new Set()
+ return items.filter(d=>{
+  if(!d.deviceId||d.deviceId==='default'||d.deviceId==='communications'||seen.has(d.deviceId))return false
+  seen.add(d.deviceId);return true
+ })
+}
 async function deviceList(){
- if(!navigator.mediaDevices?.enumerateDevices)return[]
- devices=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput')
- if(prefs.mic){const found=devices.find(x=>x.deviceId===prefs.mic);if(found?.label)prefs.micLabel=found.label}
- $('micName').textContent=prefs.micLabel||'系统默认'
+ const seq=++inputScan
+ const [b,w]=await Promise.allSettled([browserInputs(),isNative?call('microphones'):Promise.resolve(null)])
+ if(seq!==inputScan)return devices
+ const all=b.status==='fulfilled'?b.value:[]
+ const native=w.status==='fulfilled'&&Array.isArray(w.value)?w.value:null
+ const web=usableInputs(all)
+ const hidden=!web.some(d=>d.label)
+ const primary=native?.find(d=>d.isDefault)?.label||all.find(d=>d.deviceId==='default')?.label?.replace(/^(默认值?|Default)\s*[-–—]\s*/i,'')||''
+ const error=b.status==='rejected'&&!native?.length?audioMessage(b.reason):''
+ inputState={native,web,hidden,primary,error}
+ const list=[]
+ const comm=native?.find(d=>d.isCommunications)?.label||all.find(d=>d.deviceId==='communications')?.label?.replace(/^(通信|Communications)\s*[-–—]\s*/i,'')||''
+ if(comm||prefs.mic==='communications'){
+   const backup=prefs.mic==='communications'?prefs.micLabel?.replace(/^(通信|系统通信|Communications)\s*[-–—·]\s*/i,''):''
+   list.push({deviceId:'communications',label:'系统通信'+((comm||backup)?' · '+(comm||backup):''),alias:true})
+ }
+ for(const d of native||[]){
+   const pair=uniqueInput(web,d.label)
+   // Identical native labels cannot safely be mapped by array order.
+   if(!uniqueInput(native,d.label)&&!hidden)continue
+   list.push({deviceId:d.deviceId,label:d.label,browserId:pair?.deviceId||'',native:true})
+ }
+ for(const d of web){
+   if(list.some(x=>x.browserId===d.deviceId))continue
+   list.push({deviceId:d.deviceId,label:d.label||'输入设备 '+(list.length+1),native:false})
+ }
+ devices=list
+ // Restore a selection made before the native picker was introduced.
+ if(prefs.mic&&!winInput(prefs.mic)&&prefs.mic!=='communications'&&!devices.some(d=>d.deviceId===prefs.mic)){
+  const fromOld=devices.find(d=>d.browserId===prefs.mic)||uniqueInput(devices,prefs.micLabel)
+  if(fromOld?.native){prefs.mic=fromOld.deviceId;prefs.micLabel=fromOld.label;persist()}
+ }
+ if(prefs.mic){
+  const found=devices.find(x=>x.deviceId===prefs.mic)
+  if(found?.label&&found.label!==prefs.micLabel){prefs.micLabel=found.label;persist()}
+ }
+ if(!session)$('micName').textContent=prefs.mic?prefs.micLabel:'系统默认'
  return devices
+}
+function endStream(s){for(const t of s?.getTracks()||[])t.stop()}
+// A temporary permission stream never enters the meter, recorder or speech engine.
+// Enumeration must finish before release on browsers with session-only permissions.
+async function unlockInputs(){
+ let probe
+ try{
+  probe=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
+  await deviceList()
+  return usableInputs(await browserInputs())
+ }finally{endStream(probe)}
+}
+async function selectedStream(constraints,valid){
+ const picked=prefs.mic,label=prefs.micLabel
+ const check=()=>{if(!valid()||prefs.mic!==picked)throw Error('已取消麦克风连接')}
+ const request=async id=>{
+   check()
+   const audio=id?{...constraints,deviceId:{exact:id}}:constraints
+   const stream=await navigator.mediaDevices.getUserMedia({audio,video:false})
+   try{
+     check()
+     const track=stream.getAudioTracks()[0]
+     if(!track||track.readyState==='ended')throw Error('没有可用的输入音轨')
+     const used=track.getSettings?.().deviceId
+     if(id&&id!=='communications'&&used&&used!==id)throw Error('实际输入与所选麦克风不一致。请刷新设备后重试。')
+     return stream
+   }catch(e){endStream(stream);throw e}
+ }
+ if(!picked)return request('')
+ if(picked==='communications')return request('communications')
+ if(!winInput(picked)){
+   try{return await request(picked)}
+   catch(e){
+     if(!['OverconstrainedError','NotFoundError'].includes(e.name)||!label)throw e
+     const next=uniqueInput(usableInputs(await browserInputs()),label)
+     if(!next)throw e
+     const stream=await request(next.deviceId)
+     prefs.mic=next.deviceId;prefs.micLabel=next.label;persist()
+     return stream
+   }
+ }
+ const native=await call('microphones')
+ const endpoint=native.find(d=>d.deviceId===picked)
+ if(!endpoint)throw Error('所选麦克风已断开，请重新连接或选择其他输入设备。')
+ if(!uniqueInput(native,endpoint.label))throw Error('系统中存在同名麦克风，请点「获取设备名称」后按设备编号选择。')
+ check()
+ let inputs=usableInputs(await browserInputs())
+ let pair=uniqueInput(inputs,endpoint.label)
+ if(!pair&&!inputs.some(d=>d.label)){
+   const cached=devices.find(d=>d.deviceId===picked)?.browserId
+   if(cached){
+     try{return await request(cached)}
+     catch(e){if(!['NotFoundError','OverconstrainedError'].includes(e.name))throw e}
+   }
+   check()
+   inputs=await unlockInputs()
+   check()
+   pair=uniqueInput(inputs,endpoint.label)
+ }
+ if(!pair)throw Error('无法匹配这支麦克风，请点「刷新设备」后在列表中重选输入。已阻止切换到其他设备。')
+ return request(pair.deviceId)
 }
 function meter(pcm){
  let peak=0,sum=0
@@ -20,9 +139,9 @@ function meter(pcm){
 }
 function clearMeter(){meterLevel=0;document.body.style.setProperty('--meter','0')}
 function audioMessage(e){
- return ({NotAllowedError:'麦克风权限未开启。请在 Windows 隐私设置允许桌面应用使用麦克风，再重试。',NotFoundError:'没有检测到可用麦克风，请先连接设备。',OverconstrainedError:'所选麦克风不可用。请打开左下角的麦克风列表重新选择。',NotReadableError:'麦克风正在被其他程序占用，或设备已断开。请检查后重试。',AbortError:'设备连接中断，请重新选择麦克风。'})[e.name]||e.message||'麦克风初始化失败'
+ return ({NotAllowedError:'未获得麦克风权限。请重新允许访问，或在 Windows「隐私和安全性 → 麦克风」中允许桌面应用访问。',NotFoundError:'没有检测到可用麦克风，请先连接设备。',OverconstrainedError:'所选麦克风不可用。请打开左下角的麦克风列表重新选择。',NotReadableError:'麦克风正在被其他程序占用，或设备已断开。请检查后重试。',AbortError:'设备连接中断，请重新选择麦克风。'})[e.name]||e.message||'麦克风初始化失败'
 }
-async function openMic(callback,disconnected){
+async function openMic(callback,disconnected,valid=()=>true){
  let stream,ctx,node,out,src,closed=false,enabled=false,seq=0,waiting=new Map()
  function release(){
   if(closed)return;closed=true;enabled=false
@@ -36,8 +155,8 @@ async function openMic(callback,disconnected){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('当前页面不能打开麦克风。请用桌面版或 Edge 打开。')
   const c={channelCount:{ideal:1},sampleRate:{ideal:SR},echoCancellation:false,noiseSuppression:false,autoGainControl:!!prefs.autoGain}
-  if(prefs.mic)c.deviceId={exact:prefs.mic}
-  stream=await navigator.mediaDevices.getUserMedia({audio:c,video:false})
+
+  stream=await selectedStream(c,valid)
   const track=stream.getAudioTracks()[0];if(!track)throw Error('未获取到音频设备')
   track.onended=()=>{if(!closed)disconnected?.()}
   ctx=new AudioContext({sampleRate:SR,latencyHint:'interactive'})
@@ -71,8 +190,8 @@ async function openMic(callback,disconnected){
      waiting.set(id,()=>{clearTimeout(handle);ok()});node.port.postMessage({id,gate:on})
     })
   }
-  await deviceList().catch(()=>{})
-  return {gate,release,label:track.label||'系统默认',rate:ctx.sampleRate,backend:node.port?'AudioWorklet':'ScriptProcessor'}
+  if(!session&&valid())await deviceList().catch(()=>{})
+  if(!valid()||track.readyState==='ended')throw Error('麦克风连接已结束');return {gate,release,label:track.label||prefs.micLabel||'系统默认',rate:ctx.sampleRate,backend:node.port?'AudioWorklet':'ScriptProcessor'}
  }catch(e){release();throw Error(audioMessage(e))}
 }
 function stopTest(){
@@ -212,5 +331,5 @@ function audioInit(){
  $('record').onclick=guard(()=>session?stopSession():startSession('full'))
  $('take').onclick=guard(retry);$('rehearse').onclick=guard(()=>startSession('practice'))
  $('pause').onclick=guard(pauseSession);$('cancelCount').onclick=()=>abortStart?.()
- navigator.mediaDevices?.addEventListener('devicechange',()=>deviceList().catch(()=>{}))
+ navigator.mediaDevices?.addEventListener('devicechange',()=>onInputsChanged?.())
 }
