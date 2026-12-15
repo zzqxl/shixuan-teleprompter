@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <SelfContained>true</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <AssemblyName>是暄念稿器</AssemblyName>
+    <RootNamespace>XuanVoice</RootNamespace>
+    <Authors>是暄</Authors>
+    <Version>1.1.0</Version>
+    <Company>是暄</Company>
+    <Product>是暄念稿器</Product>
+    <ApplicationIcon>web\voice.ico</ApplicationIcon>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <DebugType>none</DebugType>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <Deterministic>true</Deterministic>
+    <RestoreSources>https://api.nuget.org/v3/index.json</RestoreSources>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <PackageReference Include="org.k2fsa.sherpa.onnx.runtime.win-x64" Version="2.0.4" />
+    <!-- The upstream meta-package also pulls unrelated mobile and macOS runtimes.
+         Restore its managed assembly only, then pair it with the win-x64 runtime above. -->
+    <PackageDownload Include="org.k2fsa.sherpa.onnx" Version="[2.0.4]" />
+    <Reference Include="sherpa-onnx">
+      <HintPath>$(NuGetPackageRoot)/org.k2fsa.sherpa.onnx/2.0.4/lib/net8.0/sherpa-onnx.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <EmbeddedResource Include="web\app.html" LogicalName="xuan.page" />
+    <EmbeddedResource Include="web\voice.ico" LogicalName="xuan.icon" />
+  </ItemGroup>
+  <Target Name="ExcludeWpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

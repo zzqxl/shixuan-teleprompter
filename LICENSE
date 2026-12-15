@@ -1,0 +1,55 @@
+是暄念稿器个人非商业许可协议
+Shixuan Teleprompter Personal Noncommercial License
+版本 1.0
+
+Copyright © 2026 是暄（zzqxl）
+
+一、许可范围
+
+本协议适用于本项目中权利人有权许可的原创代码、文档和随附界面素材，下称“本软件”。
+在遵守本协议的前提下，权利人允许任何自然人在全球范围内免费、非独占地为个人
+非商业目的使用、学习、运行、复制、修改和编译本软件。个人可以自行决定修改方式，
+无需事先申请，也无须公开仅供自己使用的修改。
+
+二、非商业分享
+
+个人可以免费分享本软件的原版或修改版，包括源代码和编译后的程序。分享时请做到
+
+1. 保留本协议、原有的版权声明和适用的第三方许可及署名。
+2. 如果修改过本软件，标明这是修改版，避免冒充原作者或官方发布。
+3. 本软件及修改版中沿用的原项目内容继续适用本协议。不得把这些内容转授为可商用。
+
+三、禁止商业使用
+
+未经权利人事先另行书面许可，不得将本软件或其修改版用于商业目的。
+商业使用包括但不限于出售、出租、收费分发、提供收费服务、用于有偿代录或商业
+内容制作、为客户交付商业项目，以及集成到以营利为目的的产品、平台或业务中。
+个人身份、免费提供或修改代码本身均不构成商业使用的例外。
+
+四、权利边界
+
+本协议不取得用户对文稿、录音和其他创作成果的权利，也不要求用户根据本协议公开、
+分享或许可其创作成果。使用本软件的行为仍须遵守第三条。
+第三方组件、模型、字体和其他第三方材料由其各自的权利人按各自许可提供。
+本协议不替换或限制这些独立许可，也不限制适用法律或托管平台条款已经赋予的权利。
+除明示授予的权利外，权利人保留其他权利。本协议不表示权利人为任何修改版背书。
+
+五、责任与终止
+
+本软件按现状提供。在适用法律允许的范围内，权利人不承诺软件适合特定用途，
+也不对因使用或无法使用软件造成的损失承担责任。违反本协议时，本协议授予违反者
+的许可自动终止。需要商业授权或其他超出本协议的许可时，请联系项目维护者。
+
+English summary
+
+Individuals may use, study, copy, modify and build this software for personal,
+noncommercial purposes, free of charge. Private changes need not be published.
+You may share original or modified copies at no charge for noncommercial use.
+Keep this license, the copyright and third-party notices, mark modifications
+and preserve these terms for the original project material. Commercial use,
+including paid services, commercial content production and integration into
+commercial products, requires separate prior written permission.
+Users retain their rights in their own scripts and recordings. Third-party
+components and models remain subject to their own licenses. The software
+is provided as is, without warranty, to the extent permitted by law.
+This summary is for convenience. The Chinese terms above govern.

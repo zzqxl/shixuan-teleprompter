@@ -1,0 +1,27 @@
+{
+  "upstream": "https://huggingface.co/k2-fsa/sherpa-onnx-streaming-zipformer-multi-zh-hans-2023-12-12",
+  "revision": "ac54a23c9d106dfbd178be831329fabe261bac58",
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "name": "encoder.onnx",
+      "source": "encoder-epoch-20-avg-1-chunk-16-left-128.int8.onnx",
+      "sha256": "1870fad66d2d7b0d9ea8045859ddd32621d505d363b3242a9de13183809751cb"
+    },
+    {
+      "name": "decoder.onnx",
+      "source": "decoder-epoch-20-avg-1-chunk-16-left-128.onnx",
+      "sha256": "67d37eedeb20aca87ea41682849649c174601b45e3dbdf16c2170de7f3b4b89d"
+    },
+    {
+      "name": "joiner.onnx",
+      "source": "joiner-epoch-20-avg-1-chunk-16-left-128.int8.onnx",
+      "sha256": "7c00afc5450290d0e0df2bda461a20c6891110b9f111291396ed57559db8b4e9"
+    },
+    {
+      "name": "tokens.txt",
+      "source": "tokens.txt",
+      "sha256": "6722bd1585f46f84456b29c3550a343a3cc375b971645773c02ed8e0b4e2405c"
+    }
+  ]
+}

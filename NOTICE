@@ -1,0 +1,14 @@
+是暄念稿器 / Shixuan Teleprompter
+Copyright © 2026 是暄 (zzqxl)
+https://github.com/zzqxl/shixuan-teleprompter
+
+本项目的原创部分适用随附的个人非商业许可协议 LICENSE。
+第三方材料保留原许可。详见 THIRD_PARTY.md 和 licenses/。
+
+Voice recognition uses sherpa-onnx by the Next-gen Kaldi team
+(Copyright 2019-2023 Xiaomi Corporation) and ONNX Runtime by Microsoft.
+The portable package includes selected unmodified model files from k2-fsa,
+renamed for local loading. Apache License 2.0 applies to the upstream model
+and sherpa-onnx. See licenses/sherpa-onnx.txt and THIRD_PARTY.md.
+The application includes Microsoft WebView2 SDK, Lucide icons and a derived
+pypinyin lookup table. The Windows build includes the .NET desktop runtime.
