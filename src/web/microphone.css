@@ -1,0 +1,77 @@
+.capture .voiceHead,.fxHint,.fxName,.testMeter{display:flex;align-items:center;min-width:0}
+#content .capture .voiceTabs,.capture #content .voiceTabs{margin-bottom:15px}
+.capture .stylePicker{max-width:305px;flex:1 1 255px}
+.capture .voiceHead{gap:9px}
+#content #fxQuality{width:111px;background:var(--soft);font-size:14px;padding:8px 10px;height:42px;border:1px solid var(--border);border-radius:11px}
+.fxHint{justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin:8px 2px 12px;line-height:1.5}
+#fxDevice{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#fxBackend{flex:none;color:var(--accent);font-weight:500}
+#fxInstall{flex:none;font-size:12px;color:var(--accent);background:var(--soft);padding:4px 9px;min-height:26px}
+#fxBody{overflow:auto;max-height:min(43vh,390px);border-radius:14px;border:1px solid var(--border);overscroll-behavior:contain;background:var(--panel)}
+.effectRow{display:grid;grid-template-columns:minmax(232px,1.15fr) minmax(150px,1fr) 38px;gap:0 19px;align-items:center;margin:0 16px;min-height:59px}
+.effectRow+.effectRow{border-top:1px solid var(--cross)}
+.effectRow .masterVoice{justify-content:flex-end}
+.fxName{font-weight:500;justify-content:flex-start;padding:9px 0;gap:9px;text-align:left;background:none;border-radius:5px;color:var(--ink)}
+.fxName:enabled:hover{background:none;color:var(--accent)}
+.fxName>i:first-child{color:var(--muted);width:13px;flex:none}
+.fxName>i:first-child svg{width:14px;height:14px}
+.fxName[aria-expanded=true]>i:first-child{transform:rotate(90deg)}
+.fxName b,.fxName small{display:block}
+.fxName b{font-size:14px;font-weight:650;line-height:1.5}
+.fxName small{font-size:12px;font-weight:400;color:var(--muted);line-height:1.5}
+.fxIco{border-radius:10px;width:34px;height:34px;flex:none;display:grid;place-items:center;background:var(--back);color:var(--accent)}
+.bypassed .fxIco{background:var(--sub);color:var(--muted)}
+.bypassed .fxName b{color:var(--muted)}
+.effectRow p,#fxFootnote{font-size:12px;line-height:1.6;color:var(--muted);margin:0}
+.effectRow p{grid-column:1 / -1;margin:0 0 9px 24px}
+#fxFootnote{margin:7px 1px -2px}
+.voiceSlider.compactFx{grid-template-columns:minmax(47px,1fr) 51px;gap:15px}
+.compactFx span{display:none}
+#fxAdvanced{padding:9px 16px}
+#fxAdvanced .voiceSlider{grid-template-columns:64px minmax(36px,1fr) 73px}
+#fxAdvanced .voiceGrid{gap:0 25px}
+#fxAdvanced .voiceChecks{padding:10px 0 5px;margin-top:6px}
+#content #fxClip{flex:1;max-width:280px}
+#fxTest{min-height:34px;font-size:13px;padding:4px 11px;flex:none}
+#fxTest.inTest{color:var(--hot)}
+.micListen #abStatus{white-space:normal;max-width:45%;overflow-wrap:anywhere}
+.micListen .abControls{margin-top:9px}
+.testMeter{gap:13px;margin-top:10px;color:var(--secondary);font-size:13px}
+.testMeter .meter{flex:1}
+#fxProgress{margin:0 8px 0 0;background:var(--back);color:var(--accent);border-radius:9px;flex:none;font-size:12px}
+#fxProgress.failed{color:var(--hot)}
+.capture .voiceFoot{margin-top:11px}
+@media(max-height:890px) and (min-width:681px){
+ dialog.capture .dialogTitle{padding-block:11px}
+ dialog.capture #content{padding-block:13px}
+ .capture #content .voiceTabs{margin-bottom:11px}
+ .capture .fxHint{margin:5px 2px 8px}
+ .effectRow{min-height:51px}
+ .fxName{padding-block:5px}
+ .capture .voiceFoot{margin-top:8px;padding-block:9px}
+ .capture .voiceListen{margin-top:9px;padding-block:8px 5px}
+ .capture #fxBody{max-height:clamp(210px,calc(92vh - 447px),300px)}
+}
+@media(max-width:700px){
+ .capture .voiceHead{flex-wrap:wrap;gap:7px}
+ .capture .stylePicker{max-width:none;flex-basis:55%}
+ #content #fxQuality{width:95px}
+ .capture .voiceHead .flex{display:none}
+ .capture .voiceHead .masterVoice{width:100%;justify-content:space-between;padding:4px}
+ .fxHint{flex-wrap:wrap;gap:2px;margin:1px 2px 8px}
+ #fxBody{max-height:none;overflow:visible}
+ .effectRow{grid-template-columns:minmax(0,1fr) 38px;gap:0 8px;margin-inline:13px}
+ .effectRow .compactFx{grid-row:2;grid-column:1 / -1;height:31px;margin:0 0 6px 20px}
+ .fxName{padding:10px 0 2px;white-space:normal}
+ .fxName small{font-size:11.5px}
+ #fxAdvanced .voiceGrid{grid-template-columns:minmax(0,1fr)}
+ #fxAdvanced .voiceSlider{height:33px}
+ .micListen #abStatus{max-width:none;flex-basis:100%}
+ #fxProgress{margin-inline:2px;padding:4px}
+}
+@media(max-width:450px){
+ .fxName>.fxIco{display:none}
+ #content #fxClip{width:100%;min-width:110px}
+ .capture #content .voiceTabs button{padding-inline:3px;font-size:12px}
+}
+@media(max-height:550px){.capture #fxBody{max-height:none;overflow:visible}}

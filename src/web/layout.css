@@ -356,6 +356,41 @@ body:not(.light) :is(.beforeExport img,#blankBox img){filter:brightness(.9)}
  .rightCtr{flex-direction:column;gap:0}.rightCtr #pause{padding:2px 6px;min-height:23px}
  .device{width:max-content;max-width:100%;gap:1px;padding:3px 0}.device>i{display:none}
 }
+/* Keep review controls within the existing status row, including the floating window. */
+@media(max-width:1080px){
+ #reviewButtons button{padding-inline:9px}
+ #reviewBar{gap:8px}
+ #reviewInfo,.reviewTime{font-size:12px}
+ #pauseReview{min-width:72px}
+}
+@media(min-width:911px) and (max-width:1000px),(max-width:740px){
+ #reviewButtons .playWord,.reviewing #currentTake{display:none}
+}
+@media(max-width:680px){
+ #reviewBar{gap:6px}
+ #pauseReview{min-width:60px}
+ #reviewButtons button{padding-inline:8px}
+ .reviewing #take{display:none}
+}
+@media(max-width:520px){
+ body:not(.inSession) .session:has(#reviewButtons:not([hidden])) .followStatus{display:none}
+ #reviewButtons{margin:0 auto 0 0}
+ #reviewInfo{font-size:11.5px}
+ #reviewDetail{display:none}
+ #reviewBar button{min-width:32px}
+ #reviewBar button span{display:none}
+ #reviewBar button i{display:inline-grid}
+}
+@media(max-width:440px){
+ #reviewButtons button{padding-inline:5px}
+ .session :is(#take,#currentTake) i{display:none}
+ #reviewBar{gap:5px}
+ .reviewTime{font-size:11px}
+}
+@media(max-width:360px){
+ #reviewInfo{max-width:56px}
+ #reviewButtons button{padding-inline:6px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .mic .fieldHead label{font-size:13px;font-weight:600;color:var(--secondary)}
 #inputCount{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}

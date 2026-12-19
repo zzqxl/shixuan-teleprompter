@@ -167,7 +167,7 @@ body:not(.light) .cue.current:before{background:var(--read)}
 .cue.current .said{color:var(--read)}
 .mirrored #window{transform:scaleX(-1)}
 .session{min-height:61px;padding:8px 0 13px 5px;gap:8px}
-.followStatus{display:flex;align-items:center;min-width:0;gap:10px;color:var(--muted);font-size:13.5px}
+.followStatus{display:flex;align-items:center;min-width:0;gap:10px;color:var(--muted);font-size:13.5px;margin-right:auto}
 #signal{width:7px;height:7px;border-radius:50%;background:var(--read);box-shadow:0 0 0 4px var(--back);flex:none}
 #liveState{flex:none;color:var(--secondary);font-weight:530}
 #heard{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--muted);font-size:12.5px;max-width:32vw}
@@ -179,6 +179,25 @@ body:not(.light) .cue.current:before{background:var(--read)}
 #take:hover:not(:disabled){background:var(--tint)}
 .session .small{height:35px;font-size:13.5px}
 #currentTake:not(:disabled){color:var(--secondary)}
+#reviewButtons{display:flex;align-items:center;flex:none;border-radius:10px;background:var(--back);margin-left:auto}
+#reviewButtons button,#pauseReview{color:var(--accent)}
+#reviewButtons button{position:relative;padding-inline:13px}
+#reviewButtons button+button:before{content:"";position:absolute;left:-1px;width:1px;height:15px;background:var(--key)}
+#reviewButtons button:not(:disabled):hover,#pauseReview:hover:not(:disabled){background:var(--tint)}
+#playLine svg,#pauseReview svg,#stopReview svg{fill:currentColor;width:14px;height:14px}
+.reviewing :is(.followStatus,#reviewButtons){display:none}
+#reviewBar{display:flex;align-items:center;min-width:0;flex:1;gap:12px}
+#reviewInfo{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:var(--muted);font-size:13px}
+#reviewLabel{font-weight:600;color:var(--secondary)}
+#reviewDetail:not(:empty):before{content:" · ";padding-inline:2px}
+#pauseReview{background:var(--back);min-width:84px}
+#stopReview{background:var(--sub)}
+#stopReview:hover{background:var(--surface)}
+#reviewSeek{margin:0;min-width:24px;flex:1;width:0;height:24px;accent-color:var(--blue)}
+.reviewTime{font:550 13px/1.3 var(--num);font-variant-numeric:tabular-nums;color:var(--secondary)}
+#reviewElapsed{color:var(--accent)}
+#sessionRow{position:relative}
+#sessionRow #notice{position:absolute;bottom:calc(100% + 3px);width:max-content;pointer-events:none}
 .lineProgress{position:relative;height:4px;flex:none;background:var(--cross)}
 #progress{height:100%;width:0;background:var(--read);transition:width .2s var(--ease);border-radius:0 3px 3px 0}
 #splits{position:absolute;inset:0}#splits span{background:var(--panel);position:absolute;width:3px;height:100%}

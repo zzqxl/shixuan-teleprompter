@@ -28,6 +28,7 @@ internal sealed class Shell:Form {
     readonly Dictionary<string,string> recentScripts=new();
     readonly WebView2 web =new(){Dock=DockStyle.Fill,DefaultBackgroundColor=Color.FromArgb(246,247,249)};
     readonly Workspace store;
+    readonly LocalFilter filter;
     readonly Channel<Action> jobs=Channel.CreateUnbounded<Action>(new UnboundedChannelOptions{SingleReader=true,SingleWriter=true});
     SpeechEngine? asr;
     int token=-1;
@@ -46,6 +47,7 @@ internal sealed class Shell:Form {
         string workspace=Path.Combine(data,"工作区");
         string voiceRoot=Path.Combine(baseDir,"录音");
         store=new Workspace(workspace,voiceRoot);
+        filter=new LocalFilter(Path.Combine(baseDir,"可选组件","DeepFilterNet","deep-filter.exe"),workspace);
         // Match the shell to the last appearance while the local page is starting.
         try{
             using var prior=JsonDocument.Parse(store.Load() is { Length: >0 } raw?raw:"{}");
@@ -67,7 +69,7 @@ internal sealed class Shell:Form {
         Controls.Add(web);
         Shown+=async (_,_)=>await Init();
         FormClosing+=OnClose;
-        FormClosed+=(_,_)=>{closing=true;jobs.Writer.TryComplete();store.Dispose();web.Dispose();};
+        FormClosed+=(_,_)=>{closing=true;jobs.Writer.TryComplete();filter.Dispose();store.Dispose();web.Dispose();};
         _=Task.Run(async ()=>{await foreach(var act in jobs.Reader.ReadAllAsync()){try{act();}catch(Exception ex){Publish(new{topic="speech-error",reason=ex.Message});}}asr?.Dispose();});
     }
     void OnClose(object? sender,FormClosingEventArgs e){
@@ -108,13 +110,13 @@ internal sealed class Shell:Form {
                     e.State=CoreWebView2PermissionState.Deny;return;
                 }
                 if(!micAllowed){
-                    var yes=MessageBox.Show(this,"允许念稿器在本次打开期间使用麦克风吗？\n\n设备识别、测试和试念只在本机进行，不保存声音。仅开始录音后保存。","麦克风权限",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
+                    var yes=MessageBox.Show(this,"允许念稿器在本次打开期间使用麦克风吗？\n\n录音与测试均在本机处理。效果测试可能使用临时文件，不加入录音库。正式录音会保存原声。","麦克风权限",MessageBoxButtons.YesNo,MessageBoxIcon.Question);
                     micAllowed=yes==DialogResult.Yes;
                 }
                 e.State=micAllowed?CoreWebView2PermissionState.Allow:CoreWebView2PermissionState.Deny;
             };
             core.WebMessageReceived+=(_,e)=>{if(e.Source==Origin+"/"||e.Source==Origin+"/index.html")Receive(e.WebMessageAsJson);};
-            core.ProcessFailed+=(_,e)=>{if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){store.Raw?.Dispose();store.Raw=null;store.Export?.Dispose();store.Export=null;core.Reload();}};
+            core.ProcessFailed+=(_,e)=>{if(e.ProcessFailedKind==CoreWebView2ProcessFailedKind.RenderProcessExited){store.Raw?.Dispose();store.Raw=null;store.Export?.Dispose();store.Export=null;filter.CancelAll();store.CancelRender();core.Reload();}};
             web.AllowExternalDrop=true;
             core.Navigate(Origin+"/");
             if(File.Exists(Path.Combine(model,"tokens.txt")))jobs.Writer.TryWrite(()=>{asr=new SpeechEngine(model);Publish(new{topic="model-ready"});});
@@ -188,7 +190,7 @@ internal sealed class Shell:Form {
             switch(op){
                 case "microphones": Reply(CaptureDevices.List()); break;
                 case "info":
-                    Reply(new{root=store.Root,state=store.Load(),hasModel=File.Exists(Path.Combine(model,"tokens.txt")),modelReady=asr!=null});break;
+                    Reply(new{root=store.Root,state=store.Load(),hasModel=File.Exists(Path.Combine(model,"tokens.txt")),modelReady=asr!=null,noiseModel=filter.Available});break;
                 case "save":store.Save(a);Reply();break;
                 case "appearance":SetTitleBar(a.Flag("light"));Reply();break;
                 case "folder":store.Open(a.Str("type"));Reply();break;
@@ -216,6 +218,25 @@ internal sealed class Shell:Form {
                 case "audioOpen":Reply(store.Begin(a,a.Flag("export")));break;
                 case "audioEnd":Reply(store.Finish(a,a.Flag("export")));break;
                 case "read":Reply(store.Read(a));break;
+                case "filterInstall":{
+                    _=Task.Run(async()=>{try{await filter.InstallAsync();Reply(filter.Available);}catch(Exception ex){Error(ex.Message);}});
+                    break;
+                }
+                case "filterRun":{
+                    var args=a.Clone();
+                    string? path=string.IsNullOrEmpty(a.Str("pcm"))?store.RawPath(a.Id("raw")):null;
+                    var running=filter.Run(args,path);
+                    _=Task.Run(async()=>{try{Reply(await running);}catch(Exception ex){Error(ex.Message);}});
+                    break;
+                }
+                case "filterRead":Reply(filter.Read(a));break;
+                case "filterRelease":filter.Release(a.Id());Reply();break;
+                case "renderOpen":store.StartRender(a);Reply();break;
+                case "renderWrite":store.WriteRender(a);Reply();break;
+                case "renderEnd":Reply(store.FinishRender(a));break;
+                case "renderAbort":store.CancelRender(a.Id());Reply();break;
+                case "rawNote":store.RawNote(a);Reply();break;
+                case "trashPurge":Reply(store.Purge(a));break;
                 case "write":{
                     var clip=store.Export??throw new IOException("导出文件未就绪");
                     if(a.Id()!=clip.ID)throw new IOException("文件标识不符");

@@ -1,0 +1,80 @@
+.sourceActions,.sourceTools,.binLine,.binIntro,.binRisk,.binEmpty{display:flex;align-items:center;gap:9px;min-width:0}
+.sourceActions{color:var(--muted);font-size:13px;margin:10px 0;flex-wrap:wrap;gap:5px}
+.sourceActions button{font-size:13px}
+.sourceActions #cleanUnused,.sourceActions #openRecycle{background:var(--soft);border:1px solid var(--border)}
+.sourceActions #openRecycle{color:var(--accent)}
+.sourceTools{margin-top:9px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--recording) 11%,var(--cross));flex-wrap:wrap;gap:6px}
+.sourceTools button,.binLine button{font-size:13px;padding:6px 9px;min-height:32px}
+.sourceTools .small svg{width:14px;height:14px}
+.sourceTools [data-wet],.sourceTools [data-retry]{color:var(--accent)}
+.sourceTools [data-wet] svg{fill:currentColor}
+.sourceState{font-size:12px;font-weight:550;color:var(--secondary);background:var(--sub);border-radius:6px;padding:5px 8px;max-width:min(45%,250px);white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.sourceState.ready,.sourceState.working{color:var(--accent);background:var(--back)}
+.sourceState.working:before{content:"";display:inline-block;width:6px;height:6px;vertical-align:2px;background:currentColor;border-radius:50%;margin-right:6px}
+.sourceState.issue,.sourceFailure{color:var(--hot)}
+.sourceFailure{font-size:12px;padding:5px 0 0}
+button.dangerLink,.binIntro.dangerLink{color:var(--hot)}
+button.dangerLink:enabled:hover{background:color-mix(in srgb,var(--hot) 9%,transparent);color:var(--hot)}
+button.solid.danger{background:#c2394a;color:white;box-shadow:none}
+button.solid.danger:enabled:hover{background:#b72939}
+.version .dropVer{flex:none;min-height:32px;width:32px;padding:3px}
+.version .dropVer svg{width:16px;height:16px}
+dialog.binDialog{width:min(94vw,665px)}
+.binIntro,.binRisk{border-radius:12px;padding:13px 15px;font-size:14px;line-height:1.65;color:var(--secondary);background:var(--soft)}
+.binIntro i{flex:none;color:var(--muted)}
+.binList{overflow:auto;max-height:min(45vh,450px);margin:13px 0}
+.binLine{padding:12px 4px;gap:13px}
+.binLine+.binLine{border-top:1px solid var(--cross)}
+.binMain{flex:1;min-width:0}
+.binMain b,.binLine>b{display:block;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+.binMain small{display:block;margin-top:4px;font-size:13px;color:var(--muted);overflow-wrap:anywhere;line-height:1.6}
+.binNum,.binDialog .dialogFoot small{flex:none;font-size:12.5px;color:var(--muted)}
+.binLine.protected .binNum{color:var(--accent);font-weight:550}
+label.binLine:not(.protected),.binRisk{cursor:pointer}
+.binRisk{align-items:flex-start;font-size:13px;color:var(--hot);background:color-mix(in srgb,var(--hot) 6%,var(--panel))}
+.binLine input,.binRisk input{flex:none;width:16px;height:16px;margin:0}
+.binRisk input{margin-top:3px;accent-color:#c2394a}
+.binEmpty{justify-content:center;font-size:14px;color:var(--muted);min-height:120px}
+#cleanVersions{white-space:nowrap}
+.cutSummary{flex-wrap:wrap;gap:6px}
+.cutSummary>span{margin-right:auto}
+.cutSummary>.small{padding:6px 9px;white-space:nowrap}
+.listenBaked .dialogFoot small{color:var(--muted)}
+.listenBaked #abStatus{white-space:normal}
+@media(min-width:681px){
+ .capture #fxAdvanced .voiceSlider{height:35px}
+ #fxFootnote{margin-bottom:4px}
+ .capture .voiceFoot{position:static;margin-bottom:0;padding-bottom:0}
+}
+@media(max-width:930px){.choices .inlineHelp{display:none}.sourceActions>span:first-child{display:none}}
+@media(max-width:730px){
+ .sourceActions{gap:4px;margin:8px 0}
+ .sourceActions button,.sourceTools button{font-size:12px;padding-inline:7px}
+ .sourceTools{gap:4px}
+ .sourceState{max-width:190px}
+ .sourceActions>.flex{display:none}
+ .sourceActions #openRecycle{margin-left:auto}
+ .sourceTools button i,#cleanVersions i{display:none}
+ .choiceTools{flex-wrap:wrap}
+ .choiceTools #cleanVersions{margin-left:auto}
+ .binLine{gap:7px;flex-wrap:wrap}
+ .binMain{min-width:120px}
+ .binLine button{min-height:33px;padding-inline:7px;font-size:12px}
+ .binDialog .dialogFoot small{font-size:12px}
+ .binIntro,.binRisk{padding:10px;font-size:13px}
+}
+@media(max-width:510px){
+ .cutSummary>span{width:100%}
+ .cutSummary{justify-content:flex-start}
+ .sourceActions button i{display:none}
+ .sourceState{max-width:100%;font-size:11px}
+ .sourceTools{gap:2px}
+ .sourceTools button{font-size:11.5px;padding-inline:5px}
+ .binDialog .dialogFoot{gap:5px}
+ #binSummary{width:100%;order:-1}
+ #processedDir{display:none}
+ .version .dropVer{width:27px}
+}
+@media(max-height:739px) and (min-width:681px){
+ .capture .voiceFoot{position:sticky;bottom:-13px;padding-bottom:10px;margin-bottom:-10px}
+}

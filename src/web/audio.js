@@ -155,7 +155,6 @@ async function openMic(callback,disconnected,valid=()=>true){
  try{
   if(!navigator.mediaDevices?.getUserMedia)throw Error('当前页面不能打开麦克风。请用桌面版或 Edge 打开。')
   const c={channelCount:{ideal:1},sampleRate:{ideal:SR},echoCancellation:false,noiseSuppression:false,autoGainControl:!!prefs.autoGain}
-
   stream=await selectedStream(c,valid)
   const track=stream.getAudioTracks()[0];if(!track)throw Error('未获取到音频设备')
   track.onended=()=>{if(!closed)disconnected?.()}
@@ -217,7 +216,13 @@ function accept(s,pcm){
  if(s.record)s.frames.push(pcm)
  s.samples+=pcm.length
  if(l.peak>.001)s.maxPeak=Math.max(l.peak,s.maxPeak)
- if(l.peak>.993)s.clips++
+ if(l.peak>.993){
+  s.clips++
+  if(s.record&&(!s.lastClipWarning||s.samples-s.lastClipWarning>S(8))){
+   s.lastClipWarning=s.samples
+   notify('输入接近过载，请调低麦克风增益或稍微离远一点。',3300)
+  }
+ }
  if(l.db>-44)s.lastSound=s.samples
  if(s.record||s.follow)pushAudio({epoch:s.follow?s.epoch:-1,keep:s.record,id:s.id,pcm:b64(new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength))})
  $('recClock').textContent=time(s.samples/SR)
@@ -237,7 +242,7 @@ async function startSession(kind='full',at=pr.index){
  if(kind==='practice'&&mode==='manual')return notify('手动模式已就绪。按 ↑ ↓ 翻句；点击开始录音才会保存声音。',4500)
  if(at!==pr.index){pr.index=at;paint(false,0)}
  preparing=true;showSession();let mic
- let s={id:uid(),one:kind==='one',record:kind!=='practice',follow:mode==='speech',epoch:-1,at,kind,
+ let s={id:uid(),one:kind==='one',record:kind!=='practice',follow:mode==='speech',epoch:-1,at,kind,micFx:currentMic(),autoGain:!!prefs.autoGain,
         frames:[],samples:0,blocks:[],paused:false,finishing:false,finishedAt:0,maxPeak:0,lastSound:0,clips:0}
  try{
    if(s.follow&&!modelExists)throw Error('此处没有离线识别组件，请切换为手动翻句。')

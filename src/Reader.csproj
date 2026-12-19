@@ -12,7 +12,7 @@
     <AssemblyName>是暄念稿器</AssemblyName>
     <RootNamespace>XuanVoice</RootNamespace>
     <Authors>是暄</Authors>
-    <Version>1.1.1</Version>
+    <Version>1.5.0</Version>
     <Company>是暄</Company>
     <Product>是暄念稿器</Product>
     <ApplicationIcon>web\voice.ico</ApplicationIcon>

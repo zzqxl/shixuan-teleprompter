@@ -9,8 +9,8 @@ internal static class Keys {
     public static string Str(this JsonElement el,string k) => el.TryGetProperty(k,out var p)&&p.ValueKind==JsonValueKind.String ? p.GetString()??"" : "";
     public static int Num(this JsonElement el,string k,int def=0)=>el.TryGetProperty(k,out var p)&&p.TryGetInt32(out var n)?n:def;
     public static bool Flag(this JsonElement el,string k)=>el.TryGetProperty(k,out var p)&&p.ValueKind==JsonValueKind.True;
-    public static string Id(this JsonElement el){
-        var id=el.Str("id");
+    public static string Id(this JsonElement el,string key="id"){
+        var id=el.Str(key);
         if(!Regex.IsMatch(id,"^[a-f0-9]{20,32}$"))throw new InvalidDataException("录音编号无效");
         return id;
     }
@@ -61,7 +61,7 @@ internal sealed class WaveFile:IDisposable{
     }
 }
 
-internal sealed class Workspace:IDisposable {
+internal sealed partial class Workspace:IDisposable {
     readonly string home,meta;
     readonly Dictionary<string,string> known=new();
     public WaveFile? Raw,Export;
@@ -72,7 +72,7 @@ internal sealed class Workspace:IDisposable {
     public string Root=>home;
     string Section(bool export)=>Path.Combine(home,export?"导出":"原始录音");
     public void Open(string which){
-        var dir=which=="export"?Section(true):which=="raw"?Section(false):home;
+        var dir=which=="export"?Section(true):which=="raw"?Section(false):which=="enhanced"?Enhanced:home;
         Directory.CreateDirectory(dir);
         Process.Start(new ProcessStartInfo{FileName=dir,UseShellExecute=true});
     }
@@ -119,19 +119,17 @@ internal sealed class Workspace:IDisposable {
     }
     public string Read(JsonElement a){
         string id=a.Id();
-        if(!known.TryGetValue(id,out var p)||!File.Exists(p)){
-            var d=Section(false);
-            if(!Directory.Exists(d))throw new FileNotFoundException("原录音目录不存在");
-            p=Directory.EnumerateFiles(d,"*_"+id+".wav",SearchOption.TopDirectoryOnly).FirstOrDefault();
-            if(p==null)throw new FileNotFoundException("找不到原录音，请确认没有移动原文件");
-            known[id]=p;
-        }
+        if(!known.TryGetValue(id,out var p)||!File.Exists(p))
+            known[id]=p=FindRecording(id)??FindRecording(id,true)??throw new FileNotFoundException("找不到录音文件，请检查原始录音和优化录音目录");
+        return ReadAt(p,a);
+    }
+    internal static string ReadAt(string p,JsonElement a,int skip=0){
         using var f=new FileStream(p,FileMode.Open,FileAccess.Read,FileShare.ReadWrite);
-        long offset=Math.Max(0L,a.Num("from"))*2+44;
+        long offset=(Math.Max(0L,a.Num("from"))+skip)*2+44;
         int n=Math.Clamp(a.Num("count"),0,512000)*2;
         if(offset+n>f.Length)throw new InvalidDataException("原录音长度有变化");
         var buf=new byte[n];f.Position=offset;f.ReadExactly(buf);
         return Convert.ToBase64String(buf);
     }
-    public void Dispose(){Raw?.Dispose();Export?.Dispose();}
+    public void Dispose(){Raw?.Dispose();Export?.Dispose();CancelRender();}
 }

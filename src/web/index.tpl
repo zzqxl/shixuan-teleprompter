@@ -11,7 +11,7 @@
 <body>
 <div id="app">
 <header>
- <div class="brand"><img draggable="false" alt="" src="@@logo@@"><b>是暄<span>念稿器</span></b></div>
+ <div class="brand"><img draggable="false" alt="" src="@@logo@@"><b>是暄<span>念稿器</span></b><small id="appVersion">v1.5.0</small></div>
  <button class="textBtn projectSwitch" id="library" title="切换文稿" aria-haspopup="dialog"><i data-i="FileText"></i><strong id="title"></strong><i data-i="ChevronDown"></i></button>
  <button class="icon headerEdit" id="edit" aria-label="编辑文稿" title="编辑文稿"><i data-i="SquarePen"></i></button>
  <div class="flex"></div>
@@ -37,7 +37,7 @@
   <nav id="nav" aria-label="文稿目录"></nav>
   <div class="studioArt" aria-hidden="true"><img src="@@studio@@" alt="" draggable="false"></div>
   <div class="navFoot">
-   <button id="browse" class="trackBtn"><span class="soundIco"><i data-i="AudioWaveform"></i></span><span><b>录音与选句</b><small id="chosenInfo"></small></span><i data-i="ChevronRight"></i></button>
+   <button id="browse" class="trackBtn" title="对比每句版本、批量换版或回听原声"><span class="soundIco"><i data-i="AudioWaveform"></i></span><span><b>录音与选版</b><small id="chosenInfo"></small></span><i data-i="ChevronRight"></i></button>
    <button id="export" class="export"><i data-i="FolderOutput"></i>导出配音</button>
   </div>
  </aside>
@@ -63,13 +63,28 @@
       <span class="chapterMark"><i data-i="BookOpen"></i><span id="chapter"></span></span>
       <span id="counter"></span>
       <span class="flex"></span>
+      <button class="small" id="fxProgress" aria-live="polite" hidden></button>
+      <button id="sourceLegend" title="查看全部录音和批量换版" aria-label="按底色查看全部录音和批量换版" aria-haspopup="dialog" hidden></button>
       <button id="flag" class="small" title="记下需要补录的句子 M"><i data-i="Bookmark"></i><span>标记</span></button>
      </div>
      <div id="window"><div id="script"></div></div>
-     <div class="session">
+     <div class="session" id="sessionRow">
+      <div id="notice" role="status" aria-live="polite" hidden></div>
       <div class="followStatus"><span id="signal"></span><span id="liveState">待机</span><span id="heard"></span></div>
-      <div class="flex"></div>
-      <button class="small" id="currentTake"><i data-i="Headphones"></i><span>本句试听</span></button>
+      <div id="reviewButtons" role="group" aria-label="播放录音">
+       <button class="small" id="playLine" aria-label="播放本句" disabled><i data-i="Play"></i><span><span class="playWord">播放</span>本句</span></button>
+       <button class="small" id="playAll" aria-label="播放全部" disabled><i data-i="ListMusic"></i><span><span class="playWord">播放</span>全部</span></button>
+       <button class="small" id="playRaw" aria-label="播放最近一条连录原声" hidden><i data-i="Headphones"></i><span><span class="playWord">整条</span>原声</span></button>
+      </div>
+      <div id="reviewBar" role="group" aria-label="录音回听" hidden>
+       <button class="small" id="pauseReview" title="暂停或继续播放（空格）" aria-label="暂停播放"><i data-i="Pause"></i><span>暂停</span></button>
+       <span id="reviewInfo"><b id="reviewLabel"></b><span id="reviewDetail"></span></span>
+       <span id="reviewElapsed" class="reviewTime">00:00</span>
+       <input type="range" id="reviewSeek" min="0" max="1" step="0.01" value="0" aria-label="回听进度">
+       <span id="reviewDuration" class="reviewTime">00:00</span>
+       <button class="small" id="stopReview" title="停止播放（Esc）" aria-label="停止播放"><i data-i="Square"></i><span>停止</span></button>
+      </div>
+      <button class="small" id="currentTake" title="全部录音、批量换版与单句选版" aria-haspopup="dialog"><i data-i="Layers2"></i><span>选版</span></button>
       <button class="small" id="take" title="单录或重录当前一句 R"><i data-i="RotateCcw"></i><span>单句录音</span></button>
      </div>
      <div id="countdown" hidden><div><span id="countKind"></span><b id="count"></b><button id="cancelCount">取消</button></div></div>
@@ -77,7 +92,10 @@
    <div class="lineProgress"><div id="progress"></div><div id="splits"></div></div>
   </div>
   <div class="transport">
-   <button id="device" class="device" title="选择或测试麦克风"><span class="micTile"><i data-i="Mic"></i></span><span class="deviceName"><small>麦克风</small><b id="micName">系统默认</b><span class="meter"></span></span><i data-i="ChevronDown"></i></button>
+   <div class="micGroup">
+    <button id="device" class="device" title="选择或测试麦克风"><span class="micTile"><i data-i="Mic"></i></span><span class="deviceName"><small>麦克风</small><b id="micName">系统默认</b><span class="meter"></span></span><i data-i="ChevronDown"></i></button>
+    <button id="voiceQuick" class="voiceQuick" aria-haspopup="dialog" title="麦克风效果"><i data-i="Sparkles"></i><span>麦克风效果</span></button>
+   </div>
    <div class="transportCtr">
      <button class="icon prevNext" id="prev" aria-label="上一句" title="上一句 ↑"><i data-i="SkipBack"></i></button>
      <button id="record" class="record" title="开始或结束录音  Ctrl + Enter"><span class="recMark"></span><span>开始录音</span></button>
@@ -93,7 +111,6 @@
 </div>
 <button id="shade" aria-label="关闭章节" hidden></button>
 <dialog id="modal" aria-labelledby="dialogName"><div class="dialogTitle"><span id="dialogIcon"></span><h2 id="dialogName"></h2><button id="close" class="icon" title="关闭" aria-label="关闭"><i data-i="X"></i></button></div><div id="content"></div></dialog>
-<div id="notice" role="status" aria-live="polite" hidden></div>
 <div id="drop" hidden><i data-i="Upload"></i>松开文件，导入文稿</div>
 <input id="file" type="file" hidden accept=".docx,.txt,.md,.srt,.vtt,text/plain">
 <template id="scriptArt"><img draggable="false" alt="" src="@@scripts@@"></template>

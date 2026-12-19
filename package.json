@@ -1,6 +1,6 @@
 {
   "name": "shixuan-teleprompter",
-  "version": "1.1.1",
+  "version": "1.5.0",
   "description": "是暄念稿器 · 中文离线语音跟随、逐句补录与配音导出",
   "license": "SEE LICENSE IN LICENSE",
   "private": true,

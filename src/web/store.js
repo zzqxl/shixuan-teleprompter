@@ -7,7 +7,7 @@ function call(op,arg={}){
  if(!engine)return Promise.reject(Error('请在桌面版使用此功能'))
  return new Promise((resolve,reject)=>{
    const rid=++reqNumber
-   let t=setTimeout(()=>{pending.delete(rid);reject(Error('响应超时，请重试'))},22000)
+   let t=setTimeout(()=>{pending.delete(rid);reject(Error('响应超时，请重试'))},op==='filterRun'?450000:op==='filterInstall'?150000:22000)
    pending.set(rid,{resolve,reject,t});engine.postMessage({op,arg,rid})
  })
 }
@@ -34,7 +34,7 @@ async function restore(){
  let data
  if(engine){
   const r=await call('info')
-  workspace=r.root;modelReady=r.modelReady;modelExists=r.hasModel
+  workspace=r.root;modelReady=r.modelReady;modelExists=r.hasModel;hasLocalAI=!!r.noiseModel
   if(r.state)data=JSON.parse(r.state)
  }else{
   try{data=JSON.parse(localStorage.getItem(dbKey)||'null')}catch{}
@@ -47,10 +47,16 @@ async function restore(){
  if(!isNative)document.body.classList.add('webonly')
 }
 let saving=Promise.resolve(),writeFail=false
+function stateText(){
+ // Background autosaves should not replace the reading position with a playback frame.
+ if(!review)return JSON.stringify(state)
+ const projects=state.projects.map(p=>p===pr?{...p,index:review.origin}:p)
+ return JSON.stringify({...state,projects})
+}
 async function flush(){
  clearTimeout(changeTimer)
  if(!state)return
- const text=JSON.stringify(state)
+ const text=stateText()
  saving=saving.catch(()=>{}).then(async()=>{
    if(engine)await call('save',JSON.parse(text))
    else localStorage.setItem(dbKey,text)
@@ -60,7 +66,7 @@ async function flush(){
 function persist(){clearTimeout(changeTimer);changeTimer=setTimeout(flush,240)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state)flush()})
 window.addEventListener('beforeunload',e=>{
- if(state&&!engine){try{localStorage.setItem(dbKey,JSON.stringify(state))}catch{}}
+ if(state&&!engine){try{localStorage.setItem(dbKey,stateText())}catch{}}
  if(!isNative&&(session||preparing||busy)){e.preventDefault();e.returnValue=''}
 })
 function b64(bytes){
@@ -77,19 +83,21 @@ function db(){
  });return idb
 }
 const volatileFiles=new Map()
-async function keepWeb(id,blob){
+async function keepWeb(id,blob,strict=false){
  volatileFiles.set(id,blob)
  try{
    const d=await db();await new Promise((yes,no)=>{
      let t=d.transaction('audio','readwrite');t.objectStore('audio').put(blob,id);t.oncomplete=yes;t.onabort=t.onerror=()=>no(t.error)
    });volatileFiles.delete(id)
- }catch{notify('浏览器未能持久保存，原始文件已提供下载。关闭前请导出。',8000);download(blob,'原始录音_'+id+'.wav')}
+ }catch{if(strict){volatileFiles.delete(id);throw Error('浏览器空间不足，未保存优化录音')}notify('浏览器未能持久保存，原始文件已提供下载。关闭前请导出。',8000);download(blob,'原始录音_'+id+'.wav')}
 }
-async function readSamples(id,from,count){
+async function readSamples(id,from,count,signal){
+ signal?.throwIfAborted()
  if(count<=0)return new Int16Array(0)
  if(engine){
   let pcm=new Int16Array(count)
   for(let i=0;i<count;i+=260000){
+   signal?.throwIfAborted()
    const bytes=unbase(await call('read',{id,from:from+i,count:Math.min(count-i,260000)}))
    pcm.set(new Int16Array(bytes.buffer),i)
   }

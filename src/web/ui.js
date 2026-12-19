@@ -1,7 +1,8 @@
 let releaseDialog=()=>{},draft=null
 function modal(title,type,content){
  const d=$('modal')
- if(d.open){stopPlay();stopTest();releaseDialog()}
+ stopPlay()
+ if(d.open){stopTest();releaseDialog()}
  releaseDialog=()=>{}
  const n=$('notice')
  n.hidden=true;d.append(n)
@@ -13,7 +14,7 @@ function closeModal(){
  if(busy)return
  if($('modal').open)$('modal').close()
  stopPlay();stopTest();releaseDialog();releaseDialog=()=>{}
- if($('notice').parentNode!==document.body)document.body.append($('notice'))
+ if($('notice').parentNode!==$('sessionRow'))$('sessionRow').append($('notice'))
 }
 function loadPr(p){
  state.current=p.id;pr=p;activeTab='chap';p.last=Date.now()
@@ -27,7 +28,7 @@ function library(){
  $('add').onclick=()=>editor();$('newFile').onclick=()=>$('file').click()
 }
 function editor(obj={},edit=false){
- const original=edit?pr:null,withVoice=!!original?.sources.length
+ const original=edit?pr:null,withVoice=!!(original?.sources.length||original?.trash?.length)
  modal(edit?'编辑文稿':'导入文稿','editor',
    (edit?'':'<button id="blankBox">'+ico('Upload')+'<div><b>选择文稿或直接拖入</b><small>Word 文档（.docx） · TXT · MD · SRT · VTT</small></div></button><div id="scriptList" class="desktop" hidden></div>')+
    '<label class="field"><span>文稿标题</span><input id="titleEdit" type="text" maxlength="96" placeholder="为这篇稿子起个名字"></label>'+
@@ -98,13 +99,15 @@ function settings(){
  $('defaults').onclick=()=>{for(let k of ['font','width','leading','focus','mirror','light','weight','illustrations'])prefs[k]=recipes[k];setPrefs();persist();settings()}
  $('okPrefs').onclick=closeModal
 }
-async function micSettings(){
- modal('选择麦克风','mic','<div class="field"><div class="fieldHead"><label for="micSelect">录音输入设备</label><small id="inputCount" role="status">正在查找设备…</small></div><select id="micSelect" aria-describedby="micTip" disabled><option>正在查找设备…</option></select></div>'+
+async function micSettings(draft=null){
+ modal('麦克风与声音设置','mic',voiceTabs('device')+'<div class="field"><div class="fieldHead"><label for="micSelect">录音输入设备</label><small id="inputCount" role="status">正在查找设备…</small></div><select id="micSelect" aria-describedby="micTip" disabled><option>正在查找设备…</option></select></div>'+
  '<div class="row"><button id="testMic" class="solid" disabled>测试麦克风</button><button class="small" id="refresh">'+ico('RefreshCcw')+'刷新设备</button><span class="flex"></span><span class="num" id="dbLevel">未开启</span></div>'+
  '<div class="db"><div><div class="meter"></div><div class="scale"><span>−60</span><span>−40</span><span>−24</span><span>−12</span><span>0</span></div></div>'+ico('Mic')+'</div>'+
  '<label class="check"><input id="autoGain" type="checkbox" '+(prefs.autoGain?'checked':'')+'>启用设备自动增益</label>'+
  '<p class="tip" id="micTip" role="status">正在读取输入设备，不会开启麦克风。</p><button id="listMics" class="outline" hidden>获取设备名称</button>'+
  '<div class="dialogFoot"><small>48 kHz · 16 位 · 单声道 WAV</small><span class="flex"></span><button class="solid" id="micOK">完成</button></div>')
+ $('voiceBasicTab').onclick=()=>micPanel(draft,'basic')
+ $('voiceAdvancedTab').onclick=()=>micPanel(draft,'advanced')
  const select=$('micSelect'),test=$('testMic'),tip=$('micTip'),unlock=$('listMics'),refreshButton=$('refresh')
  let alive=true,scan=0,stamp='',fault='',refreshTimer=0,loadingNames=false
  const visible=()=>alive&&select.isConnected&&$('modal').open

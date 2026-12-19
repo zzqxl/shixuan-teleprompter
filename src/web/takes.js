@@ -1,6 +1,6 @@
 const totalSamples=v=>v.end-v.start
 const seconds=v=>(totalSamples(v)/SR).toFixed(2)+' 秒'
-const cutName=(i,v)=>'第 '+(i+1)+' 句 · 第 '+(options(i).indexOf(v)+1)+' 版'
+const cutName=(i,v)=>'第 '+(i+1)+' 句 · 第 '+(versionNumber(i,v))+' 版'
 function singleBounds(pcm){
  let step=480,active=[],model=0
  for(let i=0;i<pcm.length;i+=step){
@@ -53,22 +53,36 @@ async function commitTake(s,quiet,interrupted){
  if(!pcm.length){notify('这次没有收到音频，请检查麦克风。');return}
  const when=Date.now(),label=s.one?'单录第 '+(s.at+1)+' 句':'从第 '+(s.at+1)+' 句起'
  const src={id:s.id,when,label,at:s.at,length:pcm.length,path:s.path||'',device:s.mic?.label||'',kind:s.kind,follow:s.follow}
- pr.sources.push(src)
+ newSerial(pr,src);pr.sources.push(src)
+ src.mic=s.micFx||currentMic();src.autoGain=!!s.autoGain;src.clips=s.clips||0
+ const pendingFx=micActive(src.mic)
+ if(pendingFx){src.job={config:src.mic};src.waiting=[]}
  const parts=splitBlocks(s,pcm)
  let chosen=0,changed=0,ignored=0,newItem=null,last=s.at
  for(const part of parts){
   const k=part.i;if(!pr.lines[k])continue
   const v={src:s.id,start:part.start,end:part.end,original:[part.start,part.end],key:uid(),when,partial:part.partial||s.maxPeak<.001,clipped:s.clips>0}
-  if(!pr.versions[k])pr.versions[k]=[]
-  pr.versions[k].push(v)
-  if(!pr.chosen[k]&&!v.partial){pr.chosen[k]=v.key;chosen++}
-  else if(pr.chosen[k])changed++
+   v.serial=nextVersion(pr,k)
+   if(pendingFx)src.waiting.push({i:k,v,auto:!pr.chosen[k]})
+   else{
+    ;(pr.versions[k]??=[]).push(v)
+    if(!pr.chosen[k]&&!v.partial){pr.chosen[k]=v.key;chosen++}
+   }
+   if(pr.chosen[k]&&pr.chosen[k]!==v.key)changed++
   if(v.partial){ignored++;if(!pr.flags.includes(k))pr.flags.push(k)}
   newItem=v;last=k
  }
  pr.last=Date.now();pr.index=last
- await flush()
- if(quiet)return
+  const owner=pr
+  await flush()
+  if(writeFail)return
+  await saveRawNote(owner,src).catch(e=>notify('原声已保存，处理记录写入失败。'+e.message,7000))
+  if(pendingFx){
+   enqueueCapture(owner,src,s.one&&newItem&&!quiet?{i:last,key:newItem.key}:null)
+   if(!quiet)notify('原声已保存，正在后台优化。可以继续录音。'+(s.clips?' 输入接近过载。':''),3600)
+   return
+  }
+  if(quiet)return
  if(s.one&&newItem){setTimeout(()=>showTake(last,newItem.key),75)}
  else if(!newItem)notify('本次太短，原始音频仍保存在录音库。',4900)
  else {
@@ -80,36 +94,45 @@ async function commitTake(s,quiet,interrupted){
   notify(a.join(' · '),6000)
  }
 }
-let playSerial=0
-function stopPlay(){
- playSerial++
- const a=$('player');a.pause();a.onended=null;a.ontimeupdate=null
- a.removeAttribute('src')
+let playback=null
+function stopPlay(finished=false){
+ playback?.abort();playback=null
+ const a=$('player')
+ a.onended=a.ontimeupdate=a.onplay=a.onpause=a.onseeked=a.onerror=null
+ a.pause()
+ if(a.hasAttribute('src')){a.removeAttribute('src');a.load()}
  if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=''}
  for(const el of $$('.playing')){el.classList.remove('playing');el.innerHTML=el.dataset.restore||'播放'}
+ for(const el of $$('.auditioning'))el.classList.remove('auditioning')
+ if(review)endReview(finished===true)
 }
 async function hear(el,getPcm,callback){
  let playing=el.classList.contains('playing')
  stopPlay()
  if(playing)return
- const me=playSerial
- const a=$('player');el.dataset.restore=el.innerHTML;el.classList.add('playing');el.innerHTML=ico('Square')+'停止'
+ el.dataset.restore=el.innerHTML;el.classList.add('playing');el.innerHTML=ico('Square')+'停止'
+ if(el.classList.contains('miniListen'))el.innerHTML=ico('Square')
+ return playPcm(getPcm,a=>{if(callback)a.ontimeupdate=()=>callback(a.currentTime)})
+}
+// The reader and all editing dialogs share one player, including pending reads.
+async function playPcm(getPcm,ready){
+ const a=$('player'),job=playback=new AbortController()
  try{
-  const pcm=await getPcm()
-  if(me!==playSerial)return
+  const pcm=await getPcm(job.signal)
+  if(job.signal.aborted)return
   if(!pcm?.length)throw Error('还没有可听的声音')
+  a.onended=()=>{if(playback===job&&a.ended)stopPlay(true)}
+  a.onerror=()=>{if(playback===job&&a.error){stopPlay();notify('录音播放失败，请检查原始录音。')}}
   previewUrl=URL.createObjectURL(wave(pcm));a.src=previewUrl
-  a.onended=()=>stopPlay()
-  if(callback)a.ontimeupdate=()=>callback(a.currentTime)
+  ready(a,pcm.length)
   await a.play()
- }catch(e){if(me===playSerial){stopPlay();throw e}}
+ }catch(e){
+  if(playback!==job||e.name==='AbortError'&&a.paused&&previewUrl)return
+  stopPlay();throw e
+ }
 }
 function sourceOf(v){const src=pr.sources.find(s=>s.id===v.src);if(!src)throw Error('找不到对应的音频来源');return src}
-function readTake(v){return readSamples(v.src,v.start,v.end-v.start)}
-function pickVersion(i,v){
- pr.chosen[i]=v.key;pr.flags=pr.flags.filter(q=>q!==i);pr.last=Date.now()
- nav();paint(false,lastHighlight);showSession();flush()
-}
+function readTake(v,signal,mode='active'){return voiceRead(v,signal,mode)}
 function selected(){
  return pr.lines.map((line,i)=>({line:line.text,i,v:pick(i)})).filter(x=>x.v)
 }
@@ -122,24 +145,26 @@ function csvField(t){
  if(/^\s*[=+\-@]/.test(s))s="'"+s
  return '"'+s.replaceAll('"','""')+'"'
 }
-function editList(items){
+function editList(items,mode='active'){
  let t=0,srt=[],raw=[],csv=[['句号','章节','文稿','成品入点','成品出点','起点样本','终点样本不含','选用版本','来源文件','来源入点秒','来源出点秒'].join(',')]
  items.forEach(({line,i,v},j)=>{
   let hi=t+totalSamples(v)
   raw.push(line)
   srt.push((j+1)+'\r\n'+stamp(t)+' --> '+stamp(hi)+'\r\n'+line)
   const f=sourceOf(v)
-  csv.push([i+1,pr.chapters[pr.lines[i].ch].name,line,stamp(t),stamp(hi),t,hi,options(i).indexOf(v)+1,f.path?f.path.split(/[\\/]/).at(-1):f.id,(v.start/SR).toFixed(5),(v.end/SR).toFixed(5)].map(csvField).join(','))
+  csv.push([i+1,pr.chapters[pr.lines[i].ch].name,line,stamp(t),stamp(hi),t,hi,versionNumber(i,v),(mode==='raw'?f.path||f.id:outputPath(f)).split(/[\\/]/).at(-1),(v.start/SR).toFixed(5),(v.end/SR).toFixed(5)].map(csvField).join(','))
   t=hi
  })
  return {srt:srt.join('\r\n\r\n')+'\r\n',txt:raw.join('\r\n')+'\r\n',csv:csv.join('\r\n')+'\r\n',length:t}
 }
-async function processItems(items,onData){
+async function processItems(items,onData,signal,mode='active'){
  for(let j=0;j<items.length;j++){
-  const {v}=items[j],pcm=await readTake(v),left=items[j-1]?.v,right=items[j+1]?.v
-  // Never touch a contiguous run. At an edit only soften a few milliseconds on each edge.
-  const head=left&&(left.src!==v.src||left.end!==v.start)
-  const tail=right&&(right.src!==v.src||right.start!==v.end)
+  signal?.throwIfAborted()
+  const {v}=items[j],pcm=await readTake(v,signal,mode),left=items[j-1]?.v,right=items[j+1]?.v
+  signal?.throwIfAborted()
+  if(pcm.length!==totalSamples(v))throw Error('录音长度有变化，请检查原始录音。')
+  // Keep continuous audio intact. Only soften a hard edit or an effect change.
+  const head=voiceBoundary(left,v,mode),tail=voiceBoundary(v,right,mode)
   let fade=Math.min(240,Math.floor(pcm.length/4))
   if(head||tail)for(let t=0;t<fade;t++){
    const g=.5-.5*Math.cos(Math.PI*t/fade)
@@ -149,36 +174,51 @@ async function processItems(items,onData){
   await onData(pcm,j)
  }
 }
-async function compose(items){
+async function compose(items,signal,mode='active'){
  let all=new Int16Array(items.reduce((t,x)=>t+totalSamples(x.v),0)),k=0
- await processItems(items,pcm=>{all.set(pcm,k);k+=pcm.length})
+ await processItems(items,pcm=>{all.set(pcm,k);k+=pcm.length},signal,mode)
  return all
 }
-async function exportItems(items,label){
+async function exportItems(items,label,mode='active'){
  if(session||busy||preparing||!items.length)return
- stopPlay();busy=true;showSession()
- const id=uid(),ed=editList(items),filename=pr.title.replace(/[\\/:*?"<>|]/g,'_')+'_'+label+'_'+Date.now()
+ if(exportBlocked()||pendingSources().length)return notify('有录音尚未优化完成，请先到「录音与选版」查看。')
+ const hasVoice=items.some(x=>activeSound(x.v))
+ const modes=!hasVoice?['raw']:mode==='both'?['raw','active']:[mode]
  const out=$('exportStatus')
- let opened=false
+ let complete=0
+ stopPlay();busy=true;showSession()
  try{
-   if(engine){
-    await call('audioOpen',{id,title:pr.title,label,export:true});opened=true
-    await processItems(items,async(pcm,k)=>{
-     if(out)out.textContent='正在合成 '+(k+1)+' / '+items.length
-     const b=new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength)
-     for(let off=0;off<b.length;off+=384000)await call('write',{id,pcm:b64(b.subarray(off,off+384000))})
-    })
-    const ret=await call('audioEnd',{id,export:true,...ed});opened=false
-    if(ret.samples!==ed.length)throw Error('导出长度不一致，请保留原始录音后重试')
-    if(out)out.textContent='已导出 '+items.length+' 句 · '+(ed.length/SR).toFixed(2)+' 秒。WAV、分句时间表、SRT 和文稿均已保存。'
-    if($('doneOpen'))$('doneOpen').hidden=false
-    notify('已保存到「录音 / 导出」',5200)
-   }else{
-    download(wave(await compose(items)),filename+'.wav')
-    if(out)out.textContent='WAV 已提供下载。还可单独下载选句时间表和字幕。'
+  for(const choice of modes){
+   const ed=editList(items,choice),id=uid(),suffix=choice==='raw'?'原声版':'美化版'
+   const tag=label+'_'+suffix
+   let opened=false
+   try{
+    if(engine){
+     await call('audioOpen',{id,title:pr.title,label:tag,export:true});opened=true
+     await processItems(items,async(pcm,k)=>{
+      if(out)out.textContent='正在合成'+suffix+' · '+(k+1)+' / '+items.length
+      const b=new Uint8Array(pcm.buffer,pcm.byteOffset,pcm.byteLength)
+      for(let off=0;off<b.length;off+=384000)await call('write',{id,pcm:b64(b.subarray(off,off+384000))})
+     },null,choice)
+     const ret=await call('audioEnd',{id,export:true,...ed});opened=false
+     if(ret.samples!==ed.length)throw Error('导出长度不一致，请保留原始录音后重试')
+    }else{
+     const filename=pr.title.replace(/[\\/:*?"<>|]/g,'_')+'_'+tag+'_'+Date.now()
+     download(wave(await compose(items,null,choice)),filename+'.wav')
+    }
+    complete++
+   }finally{
+    if(opened)await call('audioEnd',{id,export:true}).catch(()=>{})
    }
- }finally{
-  if(opened)await call('audioEnd',{id,export:true}).catch(()=>{})
-  busy=false;showSession()
- }
+  }
+  const version=modes.length===2?'原声版与美化版':modes[0]==='raw'?'原声版':'美化版'
+  if(out)out.textContent=(engine?'已导出 ':'已请求下载 ')+items.length+' 句 · '+version+' · '+(editList(items).length/SR).toFixed(2)+' 秒。'+(engine?'附 WAV、时间表、SRT 和文稿。':modes.length===2?'如果浏览器限制多文件下载，可分别导出。':'可单独下载时间表和字幕。')
+  if(engine){
+   if($('doneOpen'))$('doneOpen').hidden=false
+   notify('已保存到「念稿录音 / 导出」',5200)
+  }
+ }catch(e){
+  if(out)out.textContent=complete?'原声版已导出，美化版未完成。':'导出未完成。'
+  throw e
+ }finally{busy=false;showSession()}
 }

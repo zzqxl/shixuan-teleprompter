@@ -61,13 +61,18 @@ function nav(){
   let count=0,flag=false;for(let q=k;q<hi;q++){if(pick(q))count++;if(pr.flags.includes(q))flag=true}
   if(flag)row.append(make('span','dot'))
   let end=make('span','navEnd')
-  if(count===hi-k)end.innerHTML=ico('Check')
+  if(lines&&options(k).length>1){
+   end.textContent=versionTag(k,pick(k));end.classList.add('navVersion')
+   row.title+=' · '+versionCaption(k,pick(k))
+  }
+  else if(count===hi-k)end.innerHTML=ico('Check')
   else if(count)end.textContent=count+'/'+(hi-k)
   end.classList.toggle('done',!!count)
   row.append(end);row.onclick=()=>{move(k,'click');hideNav()}
   frag.append(row)
  }
  n.append(frag);n.scrollTop=scroll;paintNav()
+ syncCueVersions()
 }
 function paintNav(){
  const j=activeTab==='line'?pr.index:pr.lines[pr.index].ch
@@ -93,7 +98,7 @@ function fitPhrases(){
  const el=lineNodes[0]
  if(!el)return
  const units=getComputedStyle(el),em=parseFloat(units.fontSize)
- const width=$('script').clientWidth
+ const width=el.clientWidth
  if(!width||!em)return
  const key=width+'_'+em
  if(key===fitKey)return
@@ -123,7 +128,13 @@ function lay(){
   r.append(s,v);r.dataset.n=i;r.phrases=phraseLengths(x.text)
   r.onclick=()=>{if(performance.now()>maskClick)move(i,'click')}
   r.title='定位到第 '+(i+1)+' 句'
-  $('script').append(r)
+  const row=make('div','cueRow'),badge=make('button','cueVersion')
+  badge.type='button';badge.tabIndex=-1;badge.dataset.cueVersion=i;badge.setAttribute('aria-haspopup','dialog')
+  badge.onclick=()=>{
+    if(performance.now()<=maskClick||session||busy||preparing)return
+    move(i,'click');showList('lines',i)
+  }
+  row.append(r,badge);$('script').append(row)
   return r
  })
  $('splits').innerHTML=pr.chapters.slice(1).map(c=>'<span style="left:'+100*c.start/pr.lines.length+'%"></span>').join('')
@@ -141,7 +152,7 @@ function reposition(smooth=true){
  if(eh>hh*.7)rel=Math.min(hh*.095,rel)-Math.max(0,eh-hh*.73)*clamp((used-.12)*1.32,0,1)
  else rel=Math.min(rel,hh*.76-eh)
  if(pr.index===0)rel=Math.min(rel,hh*.135)
- offsetY=rel-el.offsetTop+dragOffset
+ offsetY=rel-el.parentElement.offsetTop-el.offsetTop+dragOffset
  script.style.transition=smooth&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'transform .285s cubic-bezier(.18,.74,.23,1)':'none'
  script.style.transform='translate3d(-50%,'+Math.round(offsetY)+'px,0)'
 }
@@ -158,6 +169,7 @@ function paint(smooth=true,highlight=0){
   for(let k of new Set([...Array.from({length:7},(_,i)=>j+i-3),...Array.from({length:7},(_,i)=>old+i-3)])){
     let node=lineNodes[k];if(!node)continue
     node.className='cue'+(k===j?' current':(k===j+1?' near':k===j-1?' behind':''))
+    node.nextElementSibling.tabIndex=k===j?0:-1
   }
   showing=j;dragOffset=0
   $('chapter').textContent=pad(x.ch+1)+'  '+pr.chapters[x.ch].name
@@ -180,6 +192,7 @@ function paint(smooth=true,highlight=0){
 }
 function move(k,why='key'){
  if(!pr||preparing||busy||session?.finishing)return
+ if(review)stopPlay()
  k=clamp(k,0,pr.lines.length-1)
  if(session?.one)return notify('单句录音中，先结束这一句。')
  if(session?.record&&mode==='speech'&&k!==pr.index&&!session.paused){
@@ -225,8 +238,13 @@ function showSession(){
  $('next').disabled=cut===pr.lines.length-1||!!s.one||!!s.finishing
  $('take').lastElementChild.textContent=rec?'重来本句':has?'重录本句':'单句录音'
  $('take').disabled=!!(busy||preparing||s.finishing||live&&!rec)
- $('currentTake').disabled=!!(lock||!has)
- $('currentTake').lastElementChild.textContent=has?'试听 · '+options(cut).length+' 版':'本句试听'
+ $('currentTake').disabled=!!lock
+ $('currentTake').lastElementChild.textContent=has?'选版 · '+versionTag(cut,pick(cut)):'选版'
+ $('currentTake').title='打开全部录音，可批量换版或切到单句选版'+(has?'。本句 '+versionCaption(cut,pick(cut)):'')
+ $('sourceLegend').disabled=!!lock
+ if(lineNodes[cut])lineNodes[cut].nextElementSibling.tabIndex=lock?-1:0
+ syncReviewButtons(lock)
+ voiceStatus()
  $('liveState').textContent=s.finishing?'保存中':preparing?'准备麦克风':paused?'已暂停':live?(rec?(s.one?'单句录音中':'录音中'):'试念中'):(mode==='speech'?(modelErr?'模型不可用':modelReady?'跟随就绪':'正在加载离线识别'):'手动翻句')
  if(!live)$('heard').textContent=mode==='speech'?'试念或录音后自动翻句':'↑ ↓ 翻句，点击文字定位'
 }

@@ -1,0 +1,139 @@
+.micGroup,.voiceQuick,.voiceHead,.voiceChecks,.voiceCheck,.masterVoice,.abTop,.abControls,.abControls label,.abTimeline,.abPair,.applyScope,#voiceSaveBox,.mixVoice{display:flex;align-items:center;gap:10px;min-width:0}
+.micGroup{justify-content:flex-start;gap:6px}
+.micGroup #device{width:auto;flex:0 1 auto;min-width:0}
+.voiceQuick{color:var(--accent);background:var(--back);border:1px solid var(--key);padding:7px 10px;border-radius:10px;gap:5px;font-size:13px;white-space:nowrap;max-width:43%;flex:none;font-weight:550}
+.voiceQuick.on{background:var(--tint)}
+.voiceQuick span{overflow:hidden;text-overflow:ellipsis}
+.voiceQuick svg{width:16px;height:16px}
+.voiceQuick:enabled:hover{background:var(--active);color:var(--accent)}
+#content .seg.voiceTabs{margin:0 0 20px;width:100%;padding:4px;background:var(--sub);display:flex}
+#content .seg.voiceTabs button{flex:1;align-items:center;min-width:0;min-height:35px;padding:6px 7px}
+dialog.voice{width:min(94vw,784px)}
+dialog.mic .dialogTitle{padding:16px 23px}
+dialog.mic #content{padding:17px 24px 19px}
+.voiceHead{gap:18px;justify-content:space-between}
+.stylePicker{position:relative;min-width:0;flex:1;max-width:365px}
+.stylePicker i{position:absolute;z-index:1;left:13px;top:calc(50% - 9px);color:var(--accent);pointer-events:none}
+#content .stylePicker select{padding:8px 12px 8px 40px;height:42px;font-size:16px;font-weight:650;text-overflow:ellipsis;background:var(--panel);border-color:var(--stroke)}
+.masterVoice{font-size:13px;font-weight:550;position:relative;cursor:pointer;flex:none;gap:9px}
+.masterVoice input{opacity:0;position:absolute;right:0}
+.masterVoice i{position:relative;width:38px;height:22px;background:var(--dim);border-radius:22px;transition:background .15s}
+.masterVoice i:after{content:"";width:16px;height:16px;border-radius:50%;position:absolute;top:3px;left:3px;background:#fff;box-shadow:0 1px 3px #0002;transition:transform .18s}
+.masterVoice input:checked+i{background:var(--blue)}
+.masterVoice input:checked+i:after{transform:translateX(16px)}
+.masterVoice input:focus-visible+i{outline:2px solid var(--accent);outline-offset:3px}
+#voiceDesc{font-size:12.5px;color:var(--muted);margin:7px 0 12px;line-height:1.6}
+#voiceBody{min-height:0;overflow:auto;max-height:min(32vh,296px);padding:0 2px 0 0;scrollbar-gutter:stable}
+.voiceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 32px}
+.voiceSlider{display:grid;grid-template-columns:64px minmax(55px,1fr) 56px;align-items:center;gap:9px;min-width:0;font-size:13.5px;line-height:1.5;font-weight:500;color:var(--secondary);height:39px}
+.voiceSlider input[type=range]{width:100%;margin:0;min-width:0;appearance:none;height:22px;background:transparent}
+.voiceSlider input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:6px;background:linear-gradient(to right,var(--blueNear) 0 var(--fill),var(--border) var(--fill) 100%)}
+.voiceSlider input[type=range]::-webkit-slider-thumb{appearance:none;height:15px;width:15px;margin-top:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #12276733;border:2px solid var(--blue)}
+.voiceSlider input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12)}
+.voiceSlider:has(:disabled){opacity:.55}
+.voiceSlider output{text-align:center;font:550 12.5px/25px var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent);background:var(--back);border-radius:7px}
+#voiceAdvanced .voiceSlider{grid-template-columns:64px minmax(48px,1fr) 78px}
+.voiceChecks{flex-wrap:wrap;gap:10px 22px;padding:11px 0 6px;border-top:1px solid var(--cross);margin-top:9px}
+.voiceCheck,.abControls label{font-size:13px;font-weight:500;gap:5px;color:var(--secondary);cursor:pointer}
+.voiceCheck input,.abControls input{width:15px;height:15px;margin:0}
+.voiceListen{border:1px solid var(--key);border-radius:15px;padding:13px 16px 11px;background:linear-gradient(105deg,var(--back),var(--soft));margin-top:15px}
+.abTop>label,.applyScope>label,.mixVoice label{font-size:13px;color:var(--secondary);font-weight:600;flex:none}
+#content :is(.abTop,.applyScope,.mixVoice) select{width:auto;min-width:0;font-size:13px;color:var(--fg);font-weight:500;height:34px;text-overflow:ellipsis;padding:5px 11px;border-radius:9px;background-color:var(--panel)}
+#content #voiceClip{flex:1;max-width:385px}
+#abStatus{margin-left:auto;white-space:nowrap;font:12px var(--ui);color:var(--muted);font-variant-numeric:tabular-nums}
+.abControls{margin:14px 0 6px;gap:12px}
+.abControls button{font-size:13px;font-weight:550;gap:6px;border-radius:8px;min-height:32px;padding:5px 12px}
+.abControls button svg{height:15px;width:15px}
+#abPlay{height:38px;width:38px;border-radius:50%;padding:0;flex:none}
+#abPlay svg{width:17px;height:17px;fill:currentColor}
+.abPair{background:var(--panel);padding:3px;border-radius:11px;gap:3px;border:1px solid var(--border)}
+.abPair button{min-width:84px;color:var(--secondary)}
+.abPair button[aria-pressed=true]{background:var(--tint);color:var(--accent);box-shadow:inset 0 0 0 1px var(--key)}
+.abPair b{font:700 14px var(--num)}
+#abSwap{color:var(--accent)}
+.abTimeline{font:12px var(--num);font-variant-numeric:tabular-nums;color:var(--secondary);gap:12px}
+.abTimeline input[type=range]{min-width:0;flex:1;height:25px;margin:0}
+.applyScope{margin-top:14px}
+#scopeNote,.voiceFoot small,.mixVoice small{font-size:12.5px;color:var(--muted);line-height:1.6}
+#scopeNote{flex:1;min-width:0;overflow-wrap:anywhere}
+#inheritVoice{font-size:12px;padding:5px;color:var(--accent)}
+#voiceSaveBox{padding:12px 0 0}
+#content #voiceSaveBox input{padding:8px 12px;min-width:0;font-size:14px}
+.voiceFoot{padding-top:14px;margin-top:15px}
+.voiceFoot .small{padding-left:3px}
+.voiceFoot button{font-size:13.5px}
+#voiceApply{min-width:115px}
+.mixVoice{flex-wrap:wrap;margin:12px 0;gap:8px 16px}
+.mixVoice small{flex:1 1 180px;min-width:0}
+@media(max-width:1250px){
+ .micGroup{gap:3px}.voiceQuick{padding:7px 8px;font-size:12px}
+}
+@media(max-width:1080px){
+ .voiceQuick span{display:none}
+ .voiceQuick{width:32px;height:32px;padding:0}
+}
+@media(max-width:680px){
+ .micGroup{grid-row:1;grid-column:1;gap:2px}
+ .micGroup #device{gap:5px;padding-inline:2px}
+ .micGroup .meter{display:none}
+ .voiceQuick{width:28px;height:28px}
+ dialog.mic .dialogTitle{padding:11px 14px}
+ dialog.mic #content{padding:13px}
+ #content .seg.voiceTabs{margin-bottom:13px}
+ #content .seg.voiceTabs button{min-height:31px;font-size:13px;gap:4px}
+ .voiceGrid{grid-template-columns:1fr;gap:1px}
+ #voiceBody{max-height:31vh}
+ .voiceSlider{height:33px;font-size:13px}
+ .voiceChecks{display:grid;grid-template-columns:1fr 1fr;gap:8px 6px}
+ .voiceCheck,.abControls label{font-size:12px}
+ .abTop,.abControls,.applyScope{flex-wrap:wrap;gap:6px 8px}
+ .voiceListen{padding:10px 11px 7px;margin-top:10px}
+ #abStatus{flex-basis:100%;text-align:left}
+ .abControls{margin:8px 0 3px}
+ .abControls button{font-size:12px;padding:4px 7px;min-height:28px}
+ #abPlay{width:32px;height:32px}
+ .abPair button{min-width:55px}
+ .applyScope{margin-top:10px}
+ #scopeNote{order:3;flex-basis:100%}
+ .voiceFoot{padding-top:11px;margin-top:10px;gap:4px}
+ .voiceFoot button{font-size:12px;min-height:35px;padding:6px 9px;gap:4px}
+ #voiceApply{min-width:unset}
+ .voiceFoot small{display:none}
+ .voiceHead{gap:10px}
+ .masterVoice{font-size:12px;gap:6px}
+ #content .stylePicker select{font-size:13px;height:37px;padding:6px 6px 6px 29px}
+ .stylePicker i{left:7px;top:calc(50% - 7px)}
+ .stylePicker svg{width:14px;height:14px}
+}
+@media(max-width:510px){
+ .voiceFoot button i,#content .voiceTabs i{display:none}
+ .abControls .flex{flex-basis:100%;height:0}
+ .abControls{row-gap:4px}
+ #voiceDesc{margin:6px 0}
+}
+@media(max-height:750px) and (min-width:681px){
+ dialog.mic #content{padding:12px 20px}
+ dialog.mic .dialogTitle{padding:10px 20px}
+ #content .seg.voiceTabs{margin-bottom:11px}
+ .voiceSlider{height:32px}
+ #voiceDesc{margin:3px 0 6px}
+ .voiceListen{padding:9px 13px 6px;margin-top:8px}
+ .abControls{margin:7px 0 2px}
+ .voiceChecks{padding:8px 0 3px;margin-top:6px}
+ .applyScope{margin-top:8px}
+ .voiceFoot{padding-top:10px;margin-top:9px}
+}
+@media(max-height:550px){
+ #voiceBody{max-height:none;overflow:visible}
+}
+@media(max-height:480px) and (max-width:680px){
+ .micGroup{grid-row:auto;grid-column:auto}
+ .micGroup .voiceQuick{display:none}
+}
+@media(max-width:370px){
+ .voiceFoot button,.voiceFoot .small{padding-inline:5px}
+ #content .seg.voiceTabs button{font-size:12px;padding-inline:4px}
+ #abSwap i{display:none}
+ .masterVoice span{max-width:32px;line-height:1.25}
+ .voiceCheck{font-size:11px}
+}

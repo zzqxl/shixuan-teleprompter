@@ -1,0 +1,301 @@
+/* Align the text separately from the take button. The reader only highlights the two text spans. */
+#appVersion{color:var(--accent);font:600 11px/1.7 var(--num);border-radius:6px;background:var(--tint);padding:0 6px}
+.cueRow{position:relative;isolation:isolate}
+.cueVersion{display:none}
+.hasCueVersions .cueRow{display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:12px;align-items:center;--tone:color-mix(in srgb,var(--recording) 60%,var(--ink));--wash:15%}
+.light.hasCueVersions .cueRow{--tone:color-mix(in srgb,var(--recording) 77%,#101b31);--wash:9%}
+.hasCueVersions .cueRow:not([data-choice=empty]):before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:3px -16px;border-radius:13px;background:color-mix(in srgb,var(--recording) var(--wash),transparent)}
+.hasCueVersions .cueRow:has(.current):before{background:color-mix(in srgb,var(--recording) calc(var(--wash) + 5%),transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--recording) 23%,transparent)}
+.hasCueVersions .cueVersion{display:flex;flex-direction:column;gap:1px;height:44px;align-self:center;justify-self:stretch;font:600 14px/1.2 var(--num);border:1px solid color-mix(in srgb,var(--recording) 28%,transparent);color:var(--tone);background:color-mix(in srgb,var(--panel) 82%,transparent);border-radius:10px}
+.cueVersion .cueTag{display:flex;gap:4px;align-items:baseline}
+.cueTag b{font-weight:700}
+.cueTag small{font-weight:500;font-size:12px}
+.cueSource{font:500 11px/1.35 var(--ui)}
+.cueRow[data-choice=empty] .cueVersion{border-style:dashed;color:var(--muted);font-size:13px;height:32px;background:transparent}
+.cueRow[data-choice=pending] .cueVersion{font-size:13px;height:34px}
+.hasCueVersions .cue.current+.cueVersion{border-color:var(--recording);box-shadow:0 2px 5px color-mix(in srgb,var(--recording) 12%,transparent)}
+.hasCueVersions .cueVersion:not(:disabled):hover{background:var(--tone);color:var(--panel);border-color:var(--tone)}
+.hasCueVersions .cueRow:has(.cueVersion:hover):before{box-shadow:inset 0 0 0 1px var(--recording)}
+.hasCueVersions .cue:not(.current,.near,.behind):not(:hover){color:color-mix(in srgb,var(--quiet) 72%,var(--ink))}
+.hasCueVersions .cue:is(.near,.behind):not(:hover){color:color-mix(in srgb,var(--soon) 86%,var(--ink))}
+.mirrored.hasCueVersions .cueVersion{scale:-1 1}
+.hasCueVersions #flag{margin-right:0}
+#sourceLegend{display:flex;align-items:center;gap:13px;font-size:12px;min-width:max-content;color:var(--secondary);padding-left:7px}
+.legendItem,.openRecordings{display:inline-flex;align-items:center;gap:6px}
+.legendItem i,.sourceCard .sourceName b:before{content:"";display:inline-block;border-radius:50%;height:9px;width:9px;background:var(--recording)}
+.openRecordings{padding:6px 9px;font-size:13px;font-weight:600;border-radius:9px;background:var(--tint);color:var(--accent)}
+.openRecordings svg{width:15px;height:15px}
+#sourceLegend:hover .openRecordings{color:var(--panel);background:var(--accent)}
+.inSession #sourceLegend{visibility:hidden}
+.inSession .cueRow .cueVersion{pointer-events:none;opacity:.68}
+.inSession .cueRow:before{opacity:.55}
+.sourceCard .sourceName b:before{margin-right:7px;vertical-align:2px;width:11px;height:11px}
+#recordingList .sourceCard{border-left:4px solid var(--recording);background:color-mix(in srgb,var(--recording) 5%,var(--panel))}
+.sourceCard .sourceUsage i{background:var(--recording)}
+.inlineOptions .optionPill .miniListen{box-shadow:inset 3px 0 var(--recording)}
+#versions .version .pick b span:before{content:"";display:inline-block;height:8px;width:8px;border-radius:50%;background:var(--recording);margin-right:5px;vertical-align:1px}
+@media(max-width:1190px){
+ #appVersion{display:none}
+ .hasCueVersions .cueRow{grid-template-columns:minmax(0,1fr) 75px;gap:12px}
+ #sourceLegend{gap:8px}
+}
+@media(max-width:1040px){
+ #sourceLegend :is(.legendItem,.legendMore){display:none}
+}
+@media(max-width:740px){
+ .hasCueVersions .cueRow{grid-template-columns:minmax(0,1fr) 62px;gap:9px}
+ .hasCueVersions .cueRow:not([data-choice=empty]):before{inset:2px -8px;border-radius:9px}
+ .hasCueVersions .cueVersion{font-size:13px;height:39px;border-radius:8px}
+ .cueSource,.cueTag small{font-size:10px}
+}
+@media(max-width:530px){
+ #sourceLegend{display:none}
+ .hasCueVersions .cueRow{grid-template-columns:minmax(0,1fr) 51px;gap:7px}
+ .hasCueVersions .cueVersion{font-size:12px;height:36px}
+ .cueVersion .cueTag{gap:2px}
+}
+@media(max-height:455px){
+ .hasCueVersions .cueVersion{height:29px}
+ .cueSource{display:none}
+}
+/* The choice list has its own scroll area so checks, filters and batch actions stay in reach. */
+.navRow .navVersion{min-width:30px;line-height:20px;background:var(--panel);color:var(--accent);border:1px solid var(--key);border-radius:6px;font-size:11px}
+dialog.choices{width:min(1040px,95vw);height:min(800px,92dvh)}
+dialog.choices #content{flex:1;display:flex;flex-direction:column;overflow:hidden;padding:15px 23px 0}
+.choiceTop,.choiceFilter,.choiceTools,.choiceFoot,.choiceHistory,.cutTools,.cutSummary,.sourceMain,.sourceButtons,.sourceName,.planHead,.planTotals,.compareTools,#rangeBox,.filterTags{display:flex;align-items:center;gap:10px;min-width:0;flex:none}
+.choiceHistory{gap:3px}
+.choiceHistory button{padding-inline:9px;height:32px;font-size:13px}
+.choiceHistory button:enabled{color:var(--accent)}
+.choiceCount{color:var(--muted);font-size:13px;margin-left:5px;white-space:nowrap}
+.choiceCount b{font-size:14px;color:var(--fg)}
+#choicePane{display:flex;flex-direction:column;flex:1;min-height:0}
+.choiceFilter{justify-content:space-between;margin:15px 0 8px;gap:7px}
+.filterTags{gap:3px}
+.filterTags button{gap:5px;height:33px;padding-inline:10px}
+.filterTags button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:650}
+.filterTags small{font-size:12px;color:inherit;opacity:.8}
+#lineSearch,dialog.choices #content #rangeBox input,dialog.choices #content .sourceName input{min-width:0;width:min(245px,30%);background:var(--soft);border:1px solid var(--border);border-radius:9px;padding:6px 11px;font-size:13px;line-height:1.4;height:34px}
+.choiceTools{gap:9px;padding:7px 12px;color:var(--muted);font-size:13px;border-radius:10px 10px 0 0;background:var(--soft);border-bottom:1px solid var(--border)}
+.choiceTools button{font-size:12.5px;padding:4px 7px;height:28px;color:var(--accent)}
+.choiceTools label,.rowNumber{display:flex;align-items:center;gap:11px;cursor:pointer;white-space:nowrap}
+.choiceTools input,.rowNumber input{cursor:pointer;margin:0;width:16px;height:16px;flex:none}
+.inlineHelp{font-size:12px}
+#rangeBox{padding:7px 10px;background:var(--soft);border-bottom:1px solid var(--border)}
+dialog.choices #content #rangeBox input{width:235px;background:var(--panel)}
+#rangeBox button{font-size:13px;height:32px;padding:5px 8px}
+#applyRange{color:var(--accent);background:var(--tint)}
+#choiceList,#recordingList,#changeList{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+.choiceLine{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(210px,34%) auto;align-items:center;gap:12px;min-height:73px;border-bottom:1px solid var(--border);padding:8px 7px 8px 12px;position:relative}
+.choiceLine:hover{background:var(--soft)}
+.choiceLine.checked{background:var(--back)}
+.choiceLine.here:before{content:"";position:absolute;height:34px;width:3px;left:0;top:calc(50% - 17px);border-radius:3px;background:var(--accent)}
+.rowNumber{color:var(--muted);font:550 14px var(--num);font-variant-numeric:tabular-nums;align-self:stretch}
+.lineText{align-items:stretch;flex-direction:column;gap:4px;min-width:0;padding:4px 0;text-align:left}
+.lineText b,.lineText small,.sourceName b,.sourceSpan,.changeLine>b,.changeOrigin,.planHead>div:first-child b,.cut .pick span{display:block;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.lineText b{font-size:14.5px;font-weight:570;color:var(--fg)}
+.lineText:hover{background:transparent}
+.lineText:hover b,.choiceLine.here .lineText b{color:var(--accent)}
+.lineText small{font-size:12px;color:var(--muted)}
+.hasChoice{color:var(--secondary)}
+.inlineOptions{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.optionPill{display:flex;align-items:center;border:1px solid var(--stroke);border-radius:9px;background:var(--panel);color:var(--secondary);height:34px;flex:none}
+.optionPill.used{color:var(--accent);background:var(--tint);border-color:var(--key)}
+.optionPill.tentative:not(.used){color:var(--gold);background:var(--amber)}
+.optionPill button{height:32px;font:600 13px var(--num);gap:3px;border:0}
+.optionPill .miniListen{background:transparent;border-radius:8px 0 0 8px;width:32px}
+.optionPill .takeSwitch{min-width:49px;border-radius:0 8px 8px 0;position:relative;padding-inline:7px}
+.optionPill .takeSwitch:before{content:"";position:absolute;left:0;top:9px;height:14px;width:1px;background:currentColor;opacity:.23}
+.optionPill button:disabled{opacity:1}
+.optionPill svg{height:14px;width:14px;stroke-width:2.5}
+.optionPill .miniListen svg{width:12px;height:12px;fill:currentColor}
+.optionPill button:enabled:hover,.miniListen.playing{background:var(--blue);color:#fff}
+.listen.miniListen.playing{width:36px;padding:0}
+.choiceActions{display:flex;gap:3px;justify-content:flex-end;min-width:121px}
+.choiceActions button{padding-inline:7px;font-size:12.5px;height:32px;color:var(--secondary)}
+.choiceActions button:hover{color:var(--accent);background:var(--tint)}
+.choiceActions button svg{width:15px;height:15px}
+.choiceFoot{border-top:1px solid var(--border);padding:14px 0;flex-wrap:wrap;background:var(--panel)}
+.choiceFoot b{font-size:13px;color:var(--secondary);font-weight:550}
+#checkedCount{min-width:70px}
+dialog.choices #content #batchTarget{width:clamp(188px,29vw,325px);min-width:0;padding:6px 12px;height:39px;font-size:13px;border-radius:10px;background:var(--panel)}
+.choiceFoot button,.sourceButtons button{font-size:13.5px}
+.choices #notice,.cut #notice{pointer-events:none;position:absolute;bottom:78px;margin:0;left:50%;transform:translateX(-50%);width:max-content;max-width:90%}
+.emptyChoices{padding:clamp(15px,7vh,65px) 5px;text-align:center;color:var(--muted)}
+.emptyChoices button{color:var(--accent)}
+
+.sourcesIntro,.planInfo{color:var(--muted);font-size:13px;margin:14px 0}
+.sourceCard{margin:0 5px 12px 0;padding:16px 18px;border:1px solid var(--border);border-radius:15px}
+.sourceMain{gap:14px}
+.sourceName{gap:4px}
+.sourceName b{font-size:15px;font-weight:650}
+.sourceName button{padding:0;width:30px;flex:none;height:30px;color:var(--muted)}
+dialog.choices #content .sourceName input{flex:1;max-width:310px}
+.sourceInfo{flex:1;min-width:0}
+.sourceInfo small,.sourceSpan{color:var(--muted);font-size:12.5px}
+.sourceUsage{margin-left:auto;max-width:170px;min-width:125px;color:var(--accent);font-size:13px}
+.sourceUsage b{font-weight:600}
+.sourceUsage div{height:5px;border-radius:4px;background:var(--sub);margin-top:7px;overflow:hidden}
+.sourceUsage i{display:block;height:100%;background:var(--blueNear);border-radius:4px}
+.sourceButtons{margin-top:13px;gap:9px}
+.sourceSpan{margin-right:auto}
+.sourceButtons button{min-height:34px;padding:6px 12px;font-size:13px}
+.planHead{justify-content:space-between;gap:12px;flex-wrap:wrap}
+.planHead>div:first-child{min-width:0;max-width:100%;display:flex;align-items:center;gap:10px}
+.planHead small{color:var(--muted);flex:none}
+.planHead>div:first-child b{color:var(--accent);font-size:16px}
+.planTotals{font-size:13px;gap:15px;color:var(--muted)}
+.planTotals span:first-child{background:var(--back);color:var(--accent);padding:5px 10px;border-radius:8px}
+#changeList{border-top:1px solid var(--border)}
+.changeLine{display:grid;grid-template-columns:40px 1fr 155px minmax(130px,22%);align-items:center;gap:10px;border-bottom:1px solid var(--border);min-height:50px;padding:7px 12px;color:var(--muted);font-size:13px}
+.changeLine>b{font-weight:500}
+.changeLine.changing>b{color:var(--fg);font-weight:550}
+.changeTags{display:flex;align-items:center;gap:9px;font-variant-numeric:tabular-nums}
+.changeTags svg{width:15px;height:15px}
+.changeTags strong{color:var(--accent);background:var(--tint);border-radius:6px;padding:3px 7px}
+.changeTags small{font-size:12px;color:var(--muted)}
+.changeOrigin{font-size:12px}
+dialog.cut{width:min(95vw,790px)}
+dialog.cut #content{padding-top:11px}
+.cutTools{gap:3px;margin:0 0 12px}
+.cutTools .small{padding-inline:7px;font-size:13px}
+#backTakes{color:var(--accent);margin-right:6px}
+.cutSummary{justify-content:space-between;color:var(--muted);font-size:13px}
+.cutSummary b{color:var(--accent)}
+#compareTakes{color:var(--accent);background:var(--back);height:32px}
+.cut #versions{margin-top:8px;max-height:min(232px,34vh)}
+.cut .version{min-height:64px;margin-bottom:7px;padding:7px 10px}
+.cut .version.focused{border-color:var(--stroke);background:var(--soft)}
+.cut .version.activeVersion{border-color:var(--key);background:var(--back)}
+.cut .version.auditioning{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.cut .version.auditioning .listen{background:var(--blue);color:#fff}
+.cut .version .pick{min-width:0;gap:2px;align-items:stretch;text-align:left}
+.cut .pick b{display:flex;gap:10px;align-items:center;font-weight:650}
+.cut .pick span{font-weight:500;font-size:13px;color:var(--secondary)}
+.cut .pick small{white-space:normal;color:var(--muted)}
+.cut .activeVersion .pick b{color:var(--accent)}
+.cut .version .outline{padding:6px 12px;min-height:32px}
+.cut .quote{margin-block:2px 12px}
+.cut .trimName{margin-top:4px}
+.cut #editStatus{font-size:12px}
+#editStatus:empty{display:none}
+#content .choiceFoot button:disabled{box-shadow:none}
+@media(max-width:900px){
+ .choiceLine{grid-template-columns:52px minmax(0,1fr) minmax(175px,32%) auto;gap:8px;padding-inline:7px}
+ .choiceActions{min-width:65px}
+ .choiceActions button{width:31px;padding:0}
+ .choiceActions button span,.inlineHelp{display:none}
+ .inlineOptions{gap:5px}
+ .optionPill .takeSwitch{min-width:43px;padding-inline:5px}
+ .optionPill .miniListen{width:30px}
+ .choiceFilter,.choiceFoot{gap:6px}
+ .choiceFoot button{padding:7px 10px}
+ .filterTags button{padding-inline:8px}
+ .choiceFoot .flex{display:none}
+ .choiceFoot #openMix,.choiceFoot #applyBatch{margin-left:auto}
+ .changeLine{grid-template-columns:26px 1fr 124px 95px;gap:7px;padding-inline:8px}
+}
+@media(max-width:740px){
+ dialog.choices #content{padding:10px 13px 0}
+ .choiceTop{gap:6px}
+ .choiceCount{display:none}
+ .choiceFilter{flex-wrap:wrap;margin:8px 0}
+ .filterTags{width:100%;justify-content:flex-start;overflow-x:auto;gap:3px}
+ .filterTags button{font-size:12.5px;padding-inline:8px;gap:4px}
+ .choiceTools{gap:5px;padding:4px 6px;font-size:12px;flex-wrap:wrap}
+ .choiceTools button,#rangeBox button{padding-inline:4px;font-size:12px}
+ .choiceTools button svg{display:none}
+ #lineSearch{width:100%;font-size:12px;height:31px}
+ #rangeBox{flex-wrap:wrap;gap:4px}
+ .choiceLine{grid-template-columns:47px 1fr auto;gap:4px 9px;padding:8px 5px}
+ .choiceActions{grid-column:3;grid-row:1}
+ .inlineOptions{grid-column:2/-1;grid-row:2}
+ .inlineOptions:empty{display:none}
+ .rowNumber{gap:7px;font-size:13px}
+ .lineText b{font-size:14px}
+ .lineText small{font-size:11.5px}
+ .choiceFoot{padding:10px 0;gap:7px}
+ .choiceFoot button{min-height:36px;font-size:12.5px}
+ .choiceFoot button i{display:none}
+ .choiceFoot b{font-size:12px;min-width:60px}
+ dialog.choices #content #batchTarget{flex:1;max-width:none;width:auto;min-width:130px;height:36px;font-size:12px;padding:5px}
+ .choiceHistory button{width:32px;height:32px;flex:none;padding:0}
+ .choiceHistory button span{display:none}
+ .sourceCard{padding:11px}
+ .sourceButtons{flex-wrap:wrap;gap:6px;margin-top:9px}
+ .sourceButtons button{font-size:12px;padding:5px 8px}
+ .sourceUsage{min-width:95px;font-size:12px}
+ .sourceMain{gap:7px}
+ .sourceName b{font-size:14px}
+ .compareTools{gap:6px}
+ .planInfo,.sourcesIntro{margin:9px 0;font-size:12px}
+ .changeLine{grid-template-columns:24px 1fr 120px;font-size:12px}
+ .changeOrigin{display:none}
+ .planHead{gap:7px}
+ .planTotals{font-size:12px;gap:8px}
+ .cutTools .small{font-size:12px;padding-inline:5px;gap:2px}
+ .cutTools .small svg{width:15px}
+ .cut .dialogFoot{flex-wrap:wrap}
+}
+
+@media(max-width:530px){
+ dialog.choices{width:97vw;height:94dvh}
+ dialog.choices #content{padding:9px 10px 0}
+ .choiceTop .seg button{font-size:12px;padding:5px 8px;min-height:29px}
+ .choiceTop .seg button i{display:none}
+ .choiceTop .seg{padding:3px}
+ .filterTags button{height:29px;font-size:12px;padding:3px 7px}
+ .filterTags small{font-size:11px}
+ .choiceTools{gap:1px}
+ .choiceTools label{gap:7px;margin-right:4px}
+ .choiceTools .flex{display:none}
+ .choiceHistory{gap:1px}
+ .choiceHistory button{width:29px}
+ .choiceFoot b{flex:auto}
+ .choices:not(.batch) .choiceFoot:has(#batchTarget){display:grid;grid-template-columns:1fr auto}
+ #checkedCount{grid-column:1;grid-row:1}
+ #openMix{grid-column:2;grid-row:1;min-height:29px;border:0;padding:2px;color:var(--accent)}
+ dialog.choices #content #batchTarget{grid-column:1;grid-row:2;width:100%;min-width:0}
+ #batchPreview{grid-column:2;grid-row:2}
+ .sourceMain{flex-wrap:wrap}
+ .sourceInfo{flex-basis:70%}
+ .sourceUsage{display:flex;align-items:center;width:100%;max-width:none;gap:12px}
+ .sourceUsage div{margin:0;flex:1}
+ .sourceSpan{width:100%}
+ .sourceButtons .small{margin-right:auto;padding-inline:2px}
+ .sourceButtons .small i{display:none}
+ .sourceButtons button{min-height:30px}
+ .changeLine{padding:6px 2px;gap:5px;grid-template-columns:22px 1fr 105px;min-height:44px}
+ .changeTags{gap:4px}
+ .choiceFoot .compareTools{width:100%;order:-1}
+ .compareTools button{flex:1}
+ .compareTools button i{display:grid}
+ .cutTools{flex-wrap:wrap;gap:0}
+ .cutTools .small:not(#backTakes):not([id^=choice]) i{display:none}
+ .cut .version{gap:4px;padding:6px}
+ .cut .version .pick{padding:2px 3px}
+ .cut .pick b{gap:5px;font-size:13px}
+ .cut .pick span{font-size:11.5px}
+ .cut .version .outline{font-size:12px;padding:4px 6px}
+ .cut .selectedLabel{font-size:11px;padding:0}
+ .cut .quote{font-size:15px}
+ .cut #versions{max-height:200px}
+ .cut .dialogFoot .flex{display:none}
+}
+@media(max-width:370px){
+ .filterTags{gap:0;justify-content:space-between}
+ .filterTags button{font-size:11.5px;gap:2px;padding-inline:4px}
+ .choiceTools label,.choiceTools button{font-size:11.5px}
+ .sourceButtons{gap:3px}
+ .sourceButtons button{padding-inline:6px}
+ .choiceFoot #beforeBatch,.choiceFoot #afterBatch{padding-inline:5px;gap:4px}
+}
+@media(max-height:550px){
+ dialog.choices{height:96dvh;max-height:96dvh}
+ dialog.choices #content{overflow-y:auto;padding-top:7px}
+ .choiceFilter{margin:5px 0}
+ .choiceTools{padding-block:3px}
+ .choiceLine{min-height:60px}
+ .choiceFoot{padding-block:7px}
+ #choiceList,#recordingList,#changeList{min-height:130px}
+ .choices .dialogTitle{padding-block:5px}
+}
